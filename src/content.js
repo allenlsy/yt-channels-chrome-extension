@@ -36,7 +36,44 @@ function waitForPageAndCountVideos() {
 }
 
 // Automatically run video count detection when script loads
-waitForPageAndCountVideos();
+function initializeVideoFiltering() {
+    waitForPageAndCountVideos().then((videoCount) => {
+        console.log(`[yt-channels] Initializing video filtering for ${videoCount} videos`);
+        
+        // Run filtering immediately after detection
+        const filteredVideos = filterVideosByWhitelist();
+        
+        console.log(`[yt-channels] Filtering complete. Whitelisted videos: ${filteredVideos.length}`);
+    });
+}
+
+// Start the filtering process
+initializeVideoFiltering();
+
+// Add MutationObserver to handle dynamically loaded content
+function setupDynamicContentObserver() {
+    const observer = new MutationObserver((mutations) => {
+        const addedNodes = mutations.some(mutation => 
+            Array.from(mutation.addedNodes).some(node => 
+                node.nodeType === Node.ELEMENT_NODE && 
+                (node.matches('ytd-rich-item-renderer') || node.querySelector('ytd-rich-item-renderer'))
+            )
+        );
+
+        if (addedNodes) {
+            console.log('[yt-channels] Dynamic content detected, re-running filtering');
+            filterVideosByWhitelist();
+        }
+    });
+
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+}
+
+// Initialize dynamic content observer
+setupDynamicContentObserver();
 
 
 /**
@@ -302,10 +339,12 @@ function filterVideosByWhitelist() {
         unidentified: 0
     };
 
-    const filteredVideos = videos.filter(function(video) {
+    videos.forEach(function(video) {
         const channelInfo = extractChannelInfo(video);
         const channelName = channelInfo.channelName;
-        const isWhitelisted = WHITELIST.includes(channelName);
+        const isWhitelisted = WHITELIST.some(wlChannel => 
+            channelName.toLowerCase().includes(wlChannel.toLowerCase())
+        );
         const isSponsoredVideo = checkIfSponsoredVideo(video);
 
         if (isSponsoredVideo) {
@@ -313,30 +352,19 @@ function filterVideosByWhitelist() {
             channelStats.sponsored++;
             channelStats.removed++;
             console.log(`[yt-channels] Hiding sponsored video from channel: ${channelName}`);
-            return false;
-        }
-
-        if (!isWhitelisted) {
+        } else if (!isWhitelisted) {
             video.style.display = 'none';
             channelStats.nonWhitelisted++;
             channelStats.removed++;
             console.log(`[yt-channels] Hiding non-whitelisted video from channel: ${channelName}`);
-            return false;
+        } else {
+            video.style.display = '';
+            channelStats.whitelisted++;
         }
-
-        if (channelName === 'Unknown Channel') {
-            video.style.display = 'none';
-            channelStats.unidentified++;
-            console.log('[yt-channels] Could not extract channel info, hiding video');
-            return false;
-        }
-
-        channelStats.whitelisted++;
-        return true;
     });
 
     console.log('[yt-channels] Whitelist Filtering Results:', channelStats);
-    return filteredVideos;
+    return videos.filter(video => video.style.display !== 'none');
 }
 
 /**
