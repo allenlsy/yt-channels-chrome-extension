@@ -8,6 +8,7 @@ A Chrome extension for YouTube that only displays videos from channels you permi
 - **Configurable Whitelist:** Users can add or remove channel IDs/names via the extension’s settings page.
 - **Password Protection:** Editing the whitelist requires entering a password.
 - **Hide Shorts Option:** User can choose whether to completely hide the Shorts section on YouTube.
+- **Sponsored Video Removal:** Automatically detect and remove sponsored/advertisement videos from YouTube pages.
 
 ## User Stories
 - As a user, I want to only see videos from my approved (whitelisted) channels on YouTube.

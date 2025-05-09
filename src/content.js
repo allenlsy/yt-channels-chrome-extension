@@ -517,6 +517,17 @@ function checkIfSponsoredVideo(videoElem) {
 
     // Comprehensive list of sponsored indicators
     const sponsoredIndicators = [
+        // Specific ad slot detection
+        (elem) => {
+            // Check if the video is inside a rich item renderer with an ad slot
+            const richItemRenderer = elem.closest('.ytd-rich-item-renderer');
+            if (richItemRenderer) {
+                const adSlot = richItemRenderer.querySelector('.ytd-ad-slot-renderer');
+                if (adSlot) return true;
+            }
+            return false;
+        },
+
         // Text-based checks
         (elem) => findElementWithText(elem, [
             'sponsored', 
