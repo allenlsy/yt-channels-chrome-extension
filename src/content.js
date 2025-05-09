@@ -339,6 +339,38 @@ function filterVideosByWhitelist() {
         unidentified: 0
     };
 
+    function hideVideo(video, reason) {
+        // Multiple methods to hide videos
+        video.style.display = 'none';
+        video.style.visibility = 'hidden';
+        video.style.opacity = '0';
+        
+        // Remove from layout
+        if (video.closest('ytd-rich-item-renderer')) {
+            video.closest('ytd-rich-item-renderer').style.display = 'none';
+        }
+        
+        // Additional hiding for different YouTube layouts
+        const parentContainers = [
+            'ytd-rich-item-renderer',
+            'ytd-video-renderer',
+            'ytd-grid-video-renderer',
+            '.ytd-shelf-renderer'
+        ];
+
+        parentContainers.forEach(selector => {
+            const container = video.closest(selector);
+            if (container) {
+                container.style.display = 'none';
+                container.style.visibility = 'hidden';
+                container.style.height = '0';
+                container.style.overflow = 'hidden';
+            }
+        });
+
+        console.log(`[yt-channels] ${reason}`);
+    }
+
     videos.forEach(function(video) {
         const channelInfo = extractChannelInfo(video);
         const channelName = channelInfo.channelName;
@@ -348,17 +380,17 @@ function filterVideosByWhitelist() {
         const isSponsoredVideo = checkIfSponsoredVideo(video);
 
         if (isSponsoredVideo) {
-            video.style.display = 'none';
+            hideVideo(video, `Hiding sponsored video from channel: ${channelName}`);
             channelStats.sponsored++;
             channelStats.removed++;
-            console.log(`[yt-channels] Hiding sponsored video from channel: ${channelName}`);
         } else if (!isWhitelisted) {
-            video.style.display = 'none';
+            hideVideo(video, `Hiding non-whitelisted video from channel: ${channelName}`);
             channelStats.nonWhitelisted++;
             channelStats.removed++;
-            console.log(`[yt-channels] Hiding non-whitelisted video from channel: ${channelName}`);
         } else {
             video.style.display = '';
+            video.style.visibility = 'visible';
+            video.style.opacity = '1';
             channelStats.whitelisted++;
         }
     });
