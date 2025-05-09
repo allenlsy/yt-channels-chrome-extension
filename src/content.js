@@ -75,6 +75,69 @@ function setupDynamicContentObserver() {
 // Initialize dynamic content observer
 setupDynamicContentObserver();
 
+/**
+ * Continuously monitor and filter videos
+ */
+function setupContinuousVideoFiltering() {
+    let lastVideoCount = 0;
+    let filterInterval;
+
+    function performContinuousFiltering() {
+        const videos = getVideoElements();
+        
+        // Only filter if new videos have been added
+        if (videos.length !== lastVideoCount) {
+            console.log(`[yt-channels] Continuous filtering triggered. Total videos: ${videos.length}`);
+            filterVideosByWhitelist();
+            lastVideoCount = videos.length;
+        }
+    }
+
+    // Initial filtering
+    filterVideosByWhitelist();
+
+    // Set up interval-based filtering
+    filterInterval = setInterval(performContinuousFiltering, 2000); // Check every 2 seconds
+
+    // Add scroll event listener for additional filtering
+    window.addEventListener('scroll', () => {
+        // Debounce scroll event
+        clearTimeout(window.scrollFilterTimeout);
+        window.scrollFilterTimeout = setTimeout(performContinuousFiltering, 500);
+    });
+
+    // Mutation observer for dynamic content
+    const observer = new MutationObserver((mutations) => {
+        const addedNodes = mutations.some(mutation => 
+            Array.from(mutation.addedNodes).some(node => 
+                node.nodeType === Node.ELEMENT_NODE && 
+                (node.matches('ytd-rich-item-renderer') || node.querySelector('ytd-rich-item-renderer'))
+            )
+        );
+
+        if (addedNodes) {
+            console.log('[yt-channels] Dynamic content detected, triggering filtering');
+            performContinuousFiltering();
+        }
+    });
+
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+
+    // Cleanup function (if needed)
+    return {
+        stop: () => {
+            clearInterval(filterInterval);
+            observer.disconnect();
+        }
+    };
+}
+
+// Start continuous filtering when the script loads
+const videoFilterManager = setupContinuousVideoFiltering();
+
 
 /**
  * Utility to get all video items on the YouTube homepage/feed.
@@ -252,35 +315,72 @@ function filterVideosByWhitelist() {
         totalVideos: videos.length,
         whitelistedVideos: 0,
         removedVideos: 0,
-        sponsoredVideos: 0
+        sponsoredVideos: 0,
+        unidentifiedVideos: 0
     };
 
-    const filteredVideos = videos.filter(function(video) {
+    function hideVideo(video, reason) {
+        // Multiple methods to hide videos
+        video.style.display = 'none';
+        video.style.visibility = 'hidden';
+        video.style.opacity = '0';
+        video.style.height = '0';
+        video.style.overflow = 'hidden';
+        
+        // Hide parent containers
+        const parentContainers = [
+            'ytd-rich-item-renderer',
+            'ytd-video-renderer',
+            'ytd-grid-video-renderer',
+            '.ytd-shelf-renderer'
+        ];
+
+        parentContainers.forEach(selector => {
+            const container = video.closest(selector);
+            if (container) {
+                container.style.display = 'none';
+                container.style.visibility = 'hidden';
+                container.style.height = '0';
+                container.style.overflow = 'hidden';
+            }
+        });
+
+        console.log(`[yt-channels] ${reason}`);
+    }
+
+    videos.forEach(function(video) {
         const channelInfo = extractChannelInfo(video);
+        const channelName = channelInfo.channelName.toLowerCase();
+        
+        // More flexible whitelisting
+        const isWhitelisted = WHITELIST.some(wlChannel => 
+            channelName.includes(wlChannel.toLowerCase())
+        );
+        
         const isSponsoredVideo = checkIfSponsoredVideo(video);
-        const isWhitelisted = WHITELIST.includes(channelInfo.channelName);
 
         if (isSponsoredVideo) {
-            video.style.display = 'none';
+            hideVideo(video, `Hiding sponsored video from channel: ${channelName}`);
             filterStats.sponsoredVideos++;
-            console.log(`[yt-channels] Hiding sponsored video from channel: ${channelInfo.channelName}`);
-            return false;
-        }
-
-        if (!isWhitelisted) {
-            video.style.display = 'none';
             filterStats.removedVideos++;
-            console.log(`[yt-channels] Hiding non-whitelisted video from channel: ${channelInfo.channelName}`);
-            return false;
+        } else if (!isWhitelisted) {
+            hideVideo(video, `Hiding non-whitelisted video from channel: ${channelName}`);
+            filterStats.removedVideos++;
+        } else if (channelName === 'unknown channel') {
+            hideVideo(video, 'Hiding unidentified video');
+            filterStats.unidentifiedVideos++;
+        } else {
+            // Ensure whitelisted videos are visible
+            video.style.display = '';
+            video.style.visibility = 'visible';
+            video.style.opacity = '1';
+            video.style.height = 'auto';
+            filterStats.whitelistedVideos++;
         }
-
-        filterStats.whitelistedVideos++;
-        return true;
     });
 
     console.log('[yt-channels] Whitelist Filtering Results:', filterStats);
-
-    return filteredVideos;
+    return videos.filter(video => video.style.display !== 'none');
 }
 
 // ... rest of the code remains the same ...
