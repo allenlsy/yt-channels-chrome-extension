@@ -488,43 +488,82 @@ function filterVideosByWhitelist() {
  * @returns {boolean} True if the video is sponsored, false otherwise
  */
 function checkIfSponsoredVideo(videoElem) {
-    // Ultra-comprehensive sponsored video detection
-    const sponsoredSelectors = [
-        // Text indicators of sponsored content
-        'span:contains("Sponsored")',
-        'span:contains("Ad")',
-        'div[aria-label*="Sponsored"]',
-        
-        // Specific YouTube sponsored content classes or attributes
-        '.ytd-ad-slot-renderer',
-        '[data-is-paid-brand-placement="true"]',
-        
-        // Additional text variations
-        'span:contains("Promoted")',
-        'span:contains("Advertisement")',
-        
-        // More aggressive detection
-        '[class*="sponsored"]',
-        '[class*="advertisement"]',
-        '[class*="ad-"]'
-    ];
+    // Comprehensive sponsored video detection
+    function findElementWithText(elem, texts) {
+        // Ensure texts is always an array
+        const textList = Array.isArray(texts) ? texts : [texts];
 
-    const sponsoredCheck = sponsoredSelectors.some(selector => {
-        // Use multiple detection strategies
-        const textMatch = videoElem.querySelector(selector);
-        const ariaMatch = videoElem.getAttribute('aria-label')?.toLowerCase().includes('sponsored');
-        const classMatch = Array.from(videoElem.classList).some(cls => 
-            cls.includes('sponsored') || cls.includes('ad') || cls.includes('advertisement')
-        );
-        
-        return textMatch || ariaMatch || classMatch;
-    });
+        // Recursively search for elements containing specific text
+        const checkText = (text) => {
+            if (!text) return false;
+            const lowerText = text.toLowerCase();
+            return elem.textContent && elem.textContent.toLowerCase().includes(lowerText);
+        };
 
-    if (sponsoredCheck) {
-        console.log('[yt-channels] Detected sponsored video', videoElem);
+        // Check current element
+        if (textList.some(checkText)) {
+            return true;
+        }
+
+        // Check child elements
+        for (const child of elem.children) {
+            if (findElementWithText(child, textList)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
-    return sponsoredCheck;
+    // Comprehensive list of sponsored indicators
+    const sponsoredIndicators = [
+        // Text-based checks
+        (elem) => findElementWithText(elem, [
+            'sponsored', 
+            'ad', 
+            'promoted', 
+            'advertisement'
+        ]),
+        
+        // Attribute-based checks
+        (elem) => {
+            const ariaLabel = elem.getAttribute('aria-label') || '';
+            const classList = elem.getAttribute('class') || '';
+            
+            return [
+                'sponsored', 
+                'ad', 
+                'promoted', 
+                'advertisement'
+            ].some(indicator => 
+                ariaLabel.toLowerCase().includes(indicator) || 
+                classList.toLowerCase().includes(indicator)
+            );
+        },
+        
+        // Selector-based checks
+        (elem) => {
+            const sponsoredSelectors = [
+                '[aria-label*="Sponsored"]',
+                '.sponsored-label',
+                '.badge-style-type-sponsored',
+                '[data-is-paid-brand-placement="true"]',
+                '.ytd-ad-slot-renderer'
+            ];
+            return sponsoredSelectors.some(selector => elem.querySelector(selector) !== null);
+        }
+    ];
+
+    // Check video element and its children
+    const isSponsored = sponsoredIndicators.some(check => {
+        // Check the video element itself
+        if (check(videoElem)) return true;
+        
+        // Check immediate children
+        return Array.from(videoElem.children).some(check);
+    });
+
+    return isSponsored;
 }
 
 // Wait for page to fully load before first filtering
