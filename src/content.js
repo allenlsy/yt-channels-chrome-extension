@@ -135,8 +135,53 @@ function setupContinuousVideoFiltering() {
     };
 }
 
+// Dedicated function to hide sponsored videos
+function hideSponsoredVideos() {
+    // Find all rich item renderers
+    const richItemRenderers = document.querySelectorAll('.ytd-rich-item-renderer');
+    
+    let sponsoredVideosHidden = 0;
+
+    richItemRenderers.forEach(renderer => {
+        // Check for ad slot renderer
+        const adSlot = renderer.querySelector('.ytd-ad-slot-renderer');
+        
+        if (adSlot) {
+            // Multiple hiding techniques
+            renderer.style.display = 'none';
+            renderer.style.visibility = 'hidden';
+            renderer.style.height = '0';
+            renderer.style.opacity = '0';
+            renderer.style.overflow = 'hidden';
+
+            sponsoredVideosHidden++;
+        }
+    });
+
+    if (sponsoredVideosHidden > 0) {
+        console.log(`[yt-channels] Hidden ${sponsoredVideosHidden} sponsored videos`);
+    }
+}
+
+// Start periodic sponsored video hiding
+function setupSponsoredVideoHiding() {
+    // Initial hide
+    hideSponsoredVideos();
+
+    // Periodic check and hide
+    const hideInterval = setInterval(hideSponsoredVideos, 3000);
+
+    // Optional: Stop function if needed
+    return {
+        stop: () => clearInterval(hideInterval)
+    };
+}
+
 // Start continuous filtering when the script loads
 const videoFilterManager = setupContinuousVideoFiltering();
+
+// Start sponsored video hiding
+const sponsoredVideoHider = setupSponsoredVideoHiding();
 
 
 /**
