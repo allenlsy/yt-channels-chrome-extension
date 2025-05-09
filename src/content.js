@@ -144,92 +144,49 @@ const videoFilterManager = setupContinuousVideoFiltering();
  * This targets the main feed, but selectors may need adjustment for other YouTube layouts.
  */
 function getVideoElements() {
-    // Ultra-comprehensive list of video card selectors across YouTube pages
+    // Refined list of video selectors
     const videoSelectors = [
-        // Standard video renderers
+        // Primary selectors
         'ytd-video-renderer',
         'ytd-rich-item-renderer',
-        'ytd-compact-video-renderer',
         'ytd-grid-video-renderer',
-        'ytd-playlist-video-renderer',
-        'ytd-channel-video-renderer',
-        'ytd-reel-item-renderer',
-
-        // More specific and nested selectors
+        
+        // Nested content selectors
         '#contents ytd-rich-item-renderer',
         '#contents ytd-video-renderer',
         '.ytd-two-column-browse-results-renderer ytd-grid-video-renderer',
-        '.ytd-playlist-video-list-renderer ytd-playlist-video-renderer',
         
-        // Fallback generic selectors
-        '[data-ytid] ytd-thumbnail',
+        // Fallback selectors
         'a[href*="/watch?v="] ytd-thumbnail',
-        'div[class*="video-renderer"]',
-        'div[class*="grid-video-renderer"]',
-
-        // Additional selectors
-        '#video-title',
-        '.title',
-        'ytd-thumbnail',
-
-        // More aggressive selectors
-        'ytd-browse ytd-grid-renderer ytd-grid-video-renderer',
-        'ytd-section-list-renderer ytd-grid-renderer ytd-grid-video-renderer',
-        'ytd-browse .ytd-two-column-browse-results-renderer ytd-grid-video-renderer',
-        'ytd-browse .ytd-section-list-renderer ytd-grid-video-renderer',
-        'ytd-browse #contents ytd-grid-video-renderer',
-        'ytd-browse #contents ytd-rich-item-renderer',
-        'ytd-browse #contents ytd-video-renderer'
+        'a[href*="/shorts/"] ytd-thumbnail'
     ];
     
     const videos = [];
     const uniqueVideos = new Set();
 
-    console.log('[yt-channels] Starting comprehensive video detection');
-    console.log('[yt-channels] Current Page URL:', window.location.href);
-
     videoSelectors.forEach(selector => {
         try {
             const found = document.querySelectorAll(selector);
             found.forEach(video => {
-                // Use a unique identifier to prevent duplicates
-                const videoKey = video.outerHTML;
-                if (!uniqueVideos.has(videoKey)) {
-                    uniqueVideos.add(videoKey);
-                    videos.push(video);
+                // Ensure the video has a valid link
+                const videoLink = video.querySelector('a[href*="/watch?v="]') || 
+                                  video.querySelector('a[href*="/shorts/"]');
+                
+                if (videoLink) {
+                    const videoKey = videoLink.href;
+                    if (!uniqueVideos.has(videoKey)) {
+                        uniqueVideos.add(videoKey);
+                        videos.push(video);
+                    }
                 }
             });
-
-            if (found.length > 0) {
-                console.log(`[yt-channels] Found ${found.length} videos with selector: ${selector}`);
-            }
         } catch (e) {
-            console.error(`[yt-channels] Error finding videos with selector: ${selector}`, e);
+            // Silent error handling
+            console.debug(`Error with selector: ${selector}`);
         }
     });
-    
-    // Advanced filtering and validation
-    const validVideos = videos.filter(video => {
-        if (!video) {
-            console.log('[yt-channels] Invalid video: null or undefined');
-            return false;
-        }
 
-        // Check for video-related attributes and links
-        const hasVideoLink = video.querySelector('a[href*="/watch?v="]') || 
-                             video.querySelector('a[href*="/shorts/"]') || 
-                             video.querySelector('#video-title');
-
-        if (!hasVideoLink) {
-            console.log('[yt-channels] Video without valid link, skipping:', video.outerHTML);
-            return false;
-        }
-
-        return true;
-    });
-
-    console.log(`[yt-channels] Total unique videos detected: ${validVideos.length}`);
-    return validVideos;
+    return videos;
 }
 
 /**
