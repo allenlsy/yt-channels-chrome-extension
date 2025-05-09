@@ -144,21 +144,35 @@ const videoFilterManager = setupContinuousVideoFiltering();
  * This targets the main feed, but selectors may need adjustment for other YouTube layouts.
  */
 function getVideoElements() {
-    // Refined list of video selectors
+    // Comprehensive list of video selectors
     const videoSelectors = [
-        // Primary selectors
+        // Primary YouTube video renderers
         'ytd-video-renderer',
         'ytd-rich-item-renderer',
         'ytd-grid-video-renderer',
-        
+        'ytd-compact-video-renderer',
+        'ytd-playlist-video-renderer',
+        'ytd-channel-video-renderer',
+        'ytd-reel-item-renderer',
+
         // Nested content selectors
         '#contents ytd-rich-item-renderer',
         '#contents ytd-video-renderer',
         '.ytd-two-column-browse-results-renderer ytd-grid-video-renderer',
         
-        // Fallback selectors
+        // Fallback and generic selectors
+        '[data-ytid] ytd-thumbnail',
         'a[href*="/watch?v="] ytd-thumbnail',
-        'a[href*="/shorts/"] ytd-thumbnail'
+        'a[href*="/shorts/"] ytd-thumbnail',
+        'div[class*="video-renderer"]',
+        'div[class*="grid-video-renderer"]',
+
+        // More aggressive selectors
+        'ytd-browse ytd-grid-renderer ytd-grid-video-renderer',
+        'ytd-section-list-renderer ytd-grid-renderer ytd-grid-video-renderer',
+        'ytd-browse #contents ytd-grid-video-renderer',
+        'ytd-browse #contents ytd-rich-item-renderer',
+        'ytd-browse #contents ytd-video-renderer'
     ];
     
     const videos = [];
@@ -168,21 +182,33 @@ function getVideoElements() {
         try {
             const found = document.querySelectorAll(selector);
             found.forEach(video => {
-                // Ensure the video has a valid link
+                // Relaxed video detection
                 const videoLink = video.querySelector('a[href*="/watch?v="]') || 
-                                  video.querySelector('a[href*="/shorts/"]');
+                                  video.querySelector('a[href*="/shorts/"]') || 
+                                  video.closest('a[href*="/watch?v="]') || 
+                                  video.closest('a[href*="/shorts/"]');
                 
+                // More lenient unique video identification
                 if (videoLink) {
-                    const videoKey = videoLink.href;
-                    if (!uniqueVideos.has(videoKey)) {
+                    const videoKey = videoLink.href || videoLink.getAttribute('href');
+                    
+                    // Ensure we don't add exact duplicates
+                    if (videoKey && !uniqueVideos.has(videoKey)) {
                         uniqueVideos.add(videoKey);
+                        videos.push(video);
+                    }
+                } else {
+                    // Fallback: add the video if it looks like a video element
+                    const hasTitle = video.querySelector('#video-title, .title');
+                    const hasThumbnail = video.querySelector('ytd-thumbnail, img[src*="/vi/"]');
+                    
+                    if (hasTitle || hasThumbnail) {
                         videos.push(video);
                     }
                 }
             });
         } catch (e) {
-            // Silent error handling
-            console.debug(`Error with selector: ${selector}`);
+            console.debug(`Error processing selector: ${selector}`, e);
         }
     });
 
