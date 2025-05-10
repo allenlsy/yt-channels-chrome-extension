@@ -2,10 +2,51 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>yt-channels Options</title>
+    <link rel="stylesheet" href="options.css">
 </head>
 <body>
-    <h1>yt-channels Extension Settings</h1>
-    <!-- UI for whitelist management will go here -->
+    <div class="container">
+        <h1>yt-channels Extension Settings</h1>
+        
+        <section id="password-section">
+            <h2>Password Protection</h2>
+            <div id="password-setup">
+                <input type="password" id="new-password" placeholder="Set new password">
+                <input type="password" id="confirm-password" placeholder="Confirm password">
+                <button id="set-password-btn">Set Password</button>
+            </div>
+            <div id="password-prompt" style="display:none;">
+                <input type="password" id="current-password" placeholder="Enter password">
+                <button id="unlock-btn">Unlock</button>
+            </div>
+        </section>
+
+        <section id="whitelist-section" style="display:none;">
+            <h2>Channel Whitelist</h2>
+            <div class="add-channel">
+                <input type="text" id="channel-input" placeholder="Enter YouTube channel name">
+                <button id="add-channel-btn">Add Channel</button>
+            </div>
+            <ul id="whitelist-container"></ul>
+        </section>
+
+        <section id="advanced-settings">
+            <h2>Advanced Settings</h2>
+            <div class="toggle-setting">
+                <label for="hide-shorts">Hide YouTube Shorts</label>
+                <input type="checkbox" id="hide-shorts">
+            </div>
+            <div class="toggle-setting">
+                <label for="hide-sponsored">Hide Sponsored Videos</label>
+                <input type="checkbox" id="hide-sponsored" checked>
+            </div>
+        </section>
+
+        <div class="status-message" id="status-message"></div>
+    </div>
+
+    <script src="options.js"></script>
 </body>
 </html>

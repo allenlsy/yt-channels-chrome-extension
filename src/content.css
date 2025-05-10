@@ -1,0 +1,11 @@
+/* Hide sponsored and unwanted content */
+[is-shorts],
+ytd-rich-shelf-renderer[is-shorts],
+ytd-reel-shelf-renderer,
+#shorts-container,
+.ytd-sponsored-renderer {
+    display: none !important;
+    visibility: hidden;
+    height: 0;
+    opacity: 0;
+}

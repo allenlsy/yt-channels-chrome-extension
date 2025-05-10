@@ -12,10 +12,22 @@
 - [x] Test filtering on various YouTube pages (**LOE:** 1h)
 
 ## 3. Options Page: Whitelist Management
-- [ ] Build options.html with UI for viewing/editing whitelist (**LOE:** 2h)
-- [ ] Add password prompt to access whitelist editing (**LOE:** 1h)
-- [ ] Implement add/remove channel functionality (**LOE:** 2h)
-- [ ] Validate and store whitelist/password using Chrome storage API (**LOE:** 1h)
+- [ ] Design responsive and user-friendly options.html (**LOE:** 2h)
+    - Create clean, intuitive UI for whitelist management
+    - Implement mobile-friendly responsive design
+- [ ] Implement secure password protection (**LOE:** 1h)
+    - Add password prompt before accessing whitelist editing
+    - Use secure hashing for password storage
+    - Implement password validation mechanism
+- [ ] Develop channel management functionality (**LOE:** 2h)
+    - Add new channels to whitelist
+    - Remove existing channels from whitelist
+    - Validate channel names/IDs before adding
+    - Provide clear feedback on channel addition/removal
+- [ ] Integrate Chrome Storage API for persistent storage (**LOE:** 1h)
+    - Securely store whitelist and hashed password
+    - Implement data validation and sanitization
+    - Handle storage errors and edge cases
 
 ## 4. Background Script & Storage
 - [ ] Handle persistent storage of whitelist and password (**LOE:** 1h)
@@ -30,8 +42,23 @@
 
 ## 6. Packaging & Publishing
 - [ ] Prepare extension for Chrome Web Store submission (**LOE:** 1h)
-- [ ] Write documentation and usage instructions (**LOE:** 1h)
-- [ ] (Optional) Add stretch goals: import/export, password recovery, sync (**LOE:** 2h+)
+    - Create compelling extension description
+    - Prepare screenshots and promotional images
+    - Ensure compliance with Chrome Web Store guidelines
+- [ ] Write comprehensive documentation (**LOE:** 1h)
+    - Create user manual
+    - Provide clear installation and usage instructions
+    - Document troubleshooting steps
+
+## 7. Stretch Goals
+- [ ] Advanced Whitelist Features (**LOE:** 2h+)
+    - Import/export whitelist functionality
+    - Backup and restore whitelist settings
+    - Password recovery mechanism
+- [ ] Cross-Device Synchronization (**LOE:** 2h+)
+    - Sync whitelist across multiple devices
+    - Implement secure cloud synchronization
+    - Handle sync conflicts gracefully
 
 ---
 Let me know if you want to adjust the plan or add more details to any step!
