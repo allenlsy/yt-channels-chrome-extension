@@ -51,6 +51,57 @@ button:hover {
     background-color: #45a049;
 }
 
+#whitelist-container {
+    max-height: 400px;
+    overflow-y: auto;
+    border: 1px solid #ddd;
+    padding: 10px;
+    margin-top: 10px;
+}
+
+#whitelist-container li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid #eee;
+}
+
+#whitelist-container li:last-child {
+    border-bottom: none;
+}
+
+.channel-number {
+    color: #888;
+    margin-right: 10px;
+    width: 30px;
+}
+
+.channel-name {
+    flex-grow: 1;
+    margin-right: 10px;
+}
+
+.remove-channel {
+    background-color: #f44336;
+    width: auto;
+    padding: 5px 10px;
+    font-size: 0.8em;
+}
+
+.remove-channel:hover {
+    background-color: #d32f2f;
+}
+
+#remove-all-channels-btn {
+    background-color: #f44336;
+    margin-top: 10px;
+}
+
+#remove-all-channels-btn:hover {
+    background-color: #d32f2f;
+}
+
 .toggle-setting {
     display: flex;
     justify-content: space-between;
