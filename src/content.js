@@ -777,31 +777,5 @@ function updateExtensionStatusIndicator() {
     }
 }
 
-// Modify filterVideosByWhitelist to mark hidden videos
-function filterVideosByWhitelist() {
-    const videos = getVideoElements();
-    let hiddenCount = 0;
-
-    videos.forEach(video => {
-        const channelLink = video.querySelector('a.ytd-channel-name, a[href*="/channel/"]');
-        
-        if (channelLink) {
-            const channelName = channelLink.textContent.trim().toLowerCase();
-            
-            if (!WHITELIST.includes(channelName)) {
-                // Hide video
-                video.style.display = 'none';
-                video.setAttribute('data-yt-channels-hidden', 'true');
-                hiddenCount++;
-            }
-        }
-    });
-
-    // Update status indicator
-    updateExtensionStatusIndicator();
-
-    return videos.length - hiddenCount;
-}
-
 // Create status indicator when script loads
 createExtensionStatusIndicator();
