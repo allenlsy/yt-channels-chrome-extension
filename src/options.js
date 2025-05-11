@@ -129,6 +129,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Remove All Channels button
+    const removeAllChannelsBtn = document.getElementById('remove-all-channels-btn');
+    removeAllChannelsBtn.addEventListener('click', () => {
+        // Confirm before removing all channels
+        const confirmRemove = confirm('Are you sure you want to remove ALL channels from the whitelist? This cannot be undone.');
+        
+        if (confirmRemove) {
+            chrome.storage.sync.set({ 'yt-channels-whitelist': [] }, () => {
+                showStatus('All channels removed from whitelist');
+                loadWhitelist();
+            });
+        }
+    });
+
     // Advanced settings
     hideShortsCb.addEventListener('change', (e) => {
         chrome.storage.sync.set({ 'yt-channels-hide-shorts': e.target.checked });
@@ -154,6 +168,20 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             passwordSetup.style.display = 'none';
             passwordPrompt.style.display = 'block';
+        }
+    });
+
+    // Remove All Channels button
+    const removeAllChannelsBtn = document.getElementById('remove-all-channels-btn');
+    removeAllChannelsBtn.addEventListener('click', () => {
+        // Confirm before removing all channels
+        const confirmRemove = confirm('Are you sure you want to remove ALL channels from the whitelist? This cannot be undone.');
+        
+        if (confirmRemove) {
+            chrome.storage.sync.set({ 'yt-channels-whitelist': [] }, () => {
+                showStatus('All channels removed from whitelist');
+                loadWhitelist();
+            });
         }
     });
 });
