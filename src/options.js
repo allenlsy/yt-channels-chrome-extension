@@ -81,6 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         chrome.storage.sync.get('yt-channels-whitelist', (data) => {
             const whitelist = data['yt-channels-whitelist'] || [];
+            const sortedChannels = [...whitelist].sort((a, b) => a.localeCompare(b));
 
             if (whitelist.includes(channelName)) {
                 showStatus('Channel already in whitelist', true);
@@ -100,16 +101,23 @@ document.addEventListener('DOMContentLoaded', () => {
     function loadWhitelist() {
         chrome.storage.sync.get('yt-channels-whitelist', (data) => {
             const whitelist = data['yt-channels-whitelist'] || [];
+            const sortedChannels = [...whitelist].sort((a, b) => a.localeCompare(b));
             whitelistContainer.innerHTML = '';
 
-            whitelist.forEach(channel => {
+            sortedChannels.forEach((channel, index) => {
                 const li = document.createElement('li');
                 li.innerHTML = `
                     ${channel}
                     <button class="remove-channel" data-channel="${channel}">Remove</button>
                 `;
                 whitelistContainer.appendChild(li);
-            });
+            // If no channels, show a message
+            if (whitelist.length === 0) {
+                const noChannelsMsg = document.createElement('li');
+                noChannelsMsg.textContent = 'No channels in whitelist';
+                noChannelsMsg.style.color = 'gray';
+                whitelistContainer.appendChild(noChannelsMsg);
+            }            });
 
             // Add event listeners to remove buttons
             document.querySelectorAll('.remove-channel').forEach(btn => {
@@ -117,6 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const channelToRemove = e.target.dataset.channel;
                     chrome.storage.sync.get('yt-channels-whitelist', (data) => {
                         const whitelist = data['yt-channels-whitelist'] || [];
+            const sortedChannels = [...whitelist].sort((a, b) => a.localeCompare(b));
                         const updatedWhitelist = whitelist.filter(ch => ch !== channelToRemove);
 
                         chrome.storage.sync.set({ 'yt-channels-whitelist': updatedWhitelist }, () => {
@@ -168,20 +177,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             passwordSetup.style.display = 'none';
             passwordPrompt.style.display = 'block';
-        }
-    });
-
-    // Remove All Channels button
-    const removeAllChannelsBtn = document.getElementById('remove-all-channels-btn');
-    removeAllChannelsBtn.addEventListener('click', () => {
-        // Confirm before removing all channels
-        const confirmRemove = confirm('Are you sure you want to remove ALL channels from the whitelist? This cannot be undone.');
-        
-        if (confirmRemove) {
-            chrome.storage.sync.set({ 'yt-channels-whitelist': [] }, () => {
-                showStatus('All channels removed from whitelist');
-                loadWhitelist();
-            });
         }
     });
 });
