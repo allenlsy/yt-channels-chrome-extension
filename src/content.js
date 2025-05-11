@@ -683,3 +683,102 @@ function setupInfiniteScrollObserver() {
 
 // Initialize the extension
 initializeExtension();
+// Create floating extension status indicator
+function createExtensionStatusIndicator() {
+    // Remove any existing indicator
+    const existingIndicator = document.getElementById('yt-channels-status-indicator');
+    if (existingIndicator) {
+        existingIndicator.remove();
+    }
+
+    // Create indicator element
+    const indicator = document.createElement('div');
+    indicator.id = 'yt-channels-status-indicator';
+    indicator.innerHTML = `
+        <style>
+            #yt-channels-status-indicator {
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 9999;
+                background-color: rgba(0,0,0,0.8);
+                color: white;
+                padding: 10px 15px;
+                border-radius: 5px;
+                display: flex;
+                align-items: center;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+                font-size: 14px;
+            }
+            #yt-channels-status-indicator .status-item {
+                margin: 0 10px;
+                display: flex;
+                align-items: center;
+            }
+            #yt-channels-status-indicator .status-icon {
+                margin-right: 5px;
+                font-weight: bold;
+            }
+        </style>
+        <div class="status-item">
+            <span class="status-icon">🔒</span>
+            <span id="whitelisted-channels-count">0 Channels</span>
+        </div>
+        <div class="status-item">
+            <span class="status-icon">👀</span>
+            <span id="hidden-videos-count">0 Videos</span>
+        </div>
+    `;
+
+    // Add to body
+    document.body.appendChild(indicator);
+    return indicator;
+}
+
+// Update status indicator
+function updateExtensionStatusIndicator() {
+    const whitelistCountElem = document.getElementById('whitelisted-channels-count');
+    const hiddenVideosCountElem = document.getElementById('hidden-videos-count');
+
+    if (whitelistCountElem && hiddenVideosCountElem) {
+        // Get whitelist count from storage
+        chrome.storage.local.get('yt-channels-whitelist', (data) => {
+            const whitelist = data['yt-channels-whitelist'] || [];
+            whitelistCountElem.textContent = `${whitelist.length} Channels`;
+        });
+
+        // Count hidden videos
+        const hiddenVideos = document.querySelectorAll('[data-yt-channels-hidden="true"]');
+        hiddenVideosCountElem.textContent = `${hiddenVideos.length} Videos`;
+    }
+}
+
+// Modify filterVideosByWhitelist to mark hidden videos
+function filterVideosByWhitelist() {
+    const videos = getVideoElements();
+    let hiddenCount = 0;
+
+    videos.forEach(video => {
+        const channelLink = video.querySelector('a.ytd-channel-name, a[href*="/channel/"]');
+        
+        if (channelLink) {
+            const channelName = channelLink.textContent.trim().toLowerCase();
+            
+            if (!WHITELIST.includes(channelName)) {
+                // Hide video
+                video.style.display = 'none';
+                video.setAttribute('data-yt-channels-hidden', 'true');
+                hiddenCount++;
+            }
+        }
+    });
+
+    // Update status indicator
+    updateExtensionStatusIndicator();
+
+    return videos.length - hiddenCount;
+}
+
+// Create status indicator when script loads
+createExtensionStatusIndicator();
