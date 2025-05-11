@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // TODO: Implement secure password hashing
-        chrome.storage.sync.set({ 
+        chrome.storage.local.set({ 
             'yt-channels-password': newPassword 
         }, () => {
             showStatus('Password set successfully');
@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
     unlockBtn.addEventListener('click', () => {
         const enteredPassword = currentPasswordInput.value;
 
-        chrome.storage.sync.get('yt-channels-password', (data) => {
+        chrome.storage.local.get('yt-channels-password', (data) => {
             const storedPassword = data['yt-channels-password'];
 
             if (enteredPassword === storedPassword) {
@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        chrome.storage.sync.get('yt-channels-whitelist', (data) => {
+        chrome.storage.local.get('yt-channels-whitelist', (data) => {
             const whitelist = data['yt-channels-whitelist'] || [];
             const sortedChannels = [...whitelist].sort((a, b) => a.localeCompare(b));
 
@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             whitelist.push(channelName);
-            chrome.storage.sync.set({ 'yt-channels-whitelist': whitelist }, () => {
+            chrome.storage.local.set({ 'yt-channels-whitelist': whitelist }, () => {
                 showStatus('Channel added successfully');
                 channelInput.value = '';
                 loadWhitelist();
@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Load and display whitelist
     function loadWhitelist() {
-        chrome.storage.sync.get('yt-channels-whitelist', (data) => {
+        chrome.storage.local.get('yt-channels-whitelist', (data) => {
             const whitelist = data['yt-channels-whitelist'] || [];
             const sortedChannels = [...whitelist].sort((a, b) => a.localeCompare(b));
             whitelistContainer.innerHTML = '';
@@ -123,12 +123,11 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('.remove-channel').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const channelToRemove = e.target.dataset.channel;
-                    chrome.storage.sync.get('yt-channels-whitelist', (data) => {
+                    chrome.storage.local.get('yt-channels-whitelist', (data) => {
                         const whitelist = data['yt-channels-whitelist'] || [];
-            const sortedChannels = [...whitelist].sort((a, b) => a.localeCompare(b));
                         const updatedWhitelist = whitelist.filter(ch => ch !== channelToRemove);
 
-                        chrome.storage.sync.set({ 'yt-channels-whitelist': updatedWhitelist }, () => {
+                        chrome.storage.local.set({ 'yt-channels-whitelist': updatedWhitelist }, () => {
                             showStatus('Channel removed successfully');
                             loadWhitelist();
                         });
@@ -145,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const confirmRemove = confirm('Are you sure you want to remove ALL channels from the whitelist? This cannot be undone.');
         
         if (confirmRemove) {
-            chrome.storage.sync.set({ 'yt-channels-whitelist': [] }, () => {
+            chrome.storage.local.set({ 'yt-channels-whitelist': [] }, () => {
                 showStatus('All channels removed from whitelist');
                 loadWhitelist();
             });
@@ -154,21 +153,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Advanced settings
     hideShortsCb.addEventListener('change', (e) => {
-        chrome.storage.sync.set({ 'yt-channels-hide-shorts': e.target.checked });
+        chrome.storage.local.set({ 'yt-channels-hide-shorts': e.target.checked });
     });
 
     hideSponsoredCb.addEventListener('change', (e) => {
-        chrome.storage.sync.set({ 'yt-channels-hide-sponsored': e.target.checked });
+        chrome.storage.local.set({ 'yt-channels-hide-sponsored': e.target.checked });
     });
 
     // Load advanced settings
-    chrome.storage.sync.get(['yt-channels-hide-shorts', 'yt-channels-hide-sponsored'], (data) => {
+    chrome.storage.local.get(['yt-channels-hide-shorts', 'yt-channels-hide-sponsored'], (data) => {
         hideShortsCb.checked = data['yt-channels-hide-shorts'] || false;
         hideSponsoredCb.checked = data['yt-channels-hide-sponsored'] !== false;
     });
 
     // Check if password is set on page load
-    chrome.storage.sync.get('yt-channels-password', (data) => {
+    chrome.storage.local.get('yt-channels-password', (data) => {
         const storedPassword = data['yt-channels-password'];
 
         if (!storedPassword) {

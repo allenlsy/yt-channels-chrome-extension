@@ -15,20 +15,14 @@ function extractSubscribedChannels() {
         // Comprehensive channel name extraction
         const extractChannelNames = () => {
             const channelSelectors = [
-                'ytd-channel-renderer a#channel-title',
-                'ytd-channel-renderer .ytd-channel-name',
-                'a.ytd-channel-renderer[href^="/c/"]',
-                'a.ytd-channel-renderer[href^="/channel/"]'
+                'ytd-channel-renderer .ytd-channel-name #text'
             ];
 
             const channels = new Set();
             
             channelSelectors.forEach(selector => {
                 document.querySelectorAll(selector).forEach(elem => {
-                    const channelName = 
-                        elem.textContent.trim() || 
-                        elem.getAttribute('title') || 
-                        elem.getAttribute('aria-label');
+                    const channelName = elem.textContent.trim();
                     
                     if (channelName) {
                         const normalizedName = channelName.toLowerCase().trim();
@@ -75,7 +69,7 @@ function extractSubscribedChannels() {
                 });
 
                 // Update whitelist
-                chrome.storage.sync.get('yt-channels-whitelist', (data) => {
+                chrome.storage.local.get('yt-channels-whitelist', (data) => {
                     const existingWhitelist = data['yt-channels-whitelist'] || [];
                     
                     const updatedWhitelist = Array.from(new Set([
@@ -83,16 +77,35 @@ function extractSubscribedChannels() {
                         ...extractedChannels
                     ]));
 
-                    chrome.storage.sync.set({
+                    chrome.storage.local.set({
                         'yt-channels-whitelist': updatedWhitelist
                     }, () => {
-                        console.log(`[yt-channels] Updated whitelist. Total channels: ${updatedWhitelist.length}`);
-                        console.log('[yt-channels] Detailed Whitelist Update:');
-                        console.log('Existing Whitelist:', existingWhitelist);
-                        console.log('Extracted Channels:', extractedChannels);
-                        console.log('Updated Whitelist:', updatedWhitelist);
-                                                
-                        resolve(extractedChannels);
+                        // Check if there was an error during storage update
+                        if (chrome.runtime.lastError) {
+                            console.error('[yt-channels] Error updating whitelist:', chrome.runtime.lastError);
+                            // Reject the promise or handle the error appropriately
+                            reject(chrome.runtime.lastError);
+                        } else {
+                            console.log(`[yt-channels] Updated whitelist. Total channels: ${updatedWhitelist.length}`);
+                            console.log('[yt-channels] Detailed Whitelist Update:');
+                            console.log('Existing Whitelist:', existingWhitelist);
+                            console.log('Extracted Channels:', extractedChannels);
+                            console.log('Updated Whitelist:', updatedWhitelist);
+                            
+                            // Verify the update by immediately retrieving the stored whitelist
+                            chrome.storage.local.get('yt-channels-whitelist', (verifyData) => {
+                                const storedWhitelist = verifyData['yt-channels-whitelist'] || [];
+                                console.log('[yt-channels] Verification - Stored Whitelist:', storedWhitelist);
+                                
+                                if (storedWhitelist.length !== updatedWhitelist.length) {
+                                    console.error('[yt-channels] Whitelist update verification failed!');
+                                    console.error('Expected length:', updatedWhitelist.length);
+                                    console.error('Actual stored length:', storedWhitelist.length);
+                                }
+                            });
+                                            
+                            resolve(extractedChannels);
+                        }
                     });
                 });
             })
