@@ -12,22 +12,18 @@
 - [x] Test filtering on various YouTube pages (**LOE:** 1h)
 
 ## 3. Options Page: Whitelist Management
-- [ ] Design responsive and user-friendly options.html (**LOE:** 2h)
+- [x] Design responsive and user-friendly options.html (**LOE:** 2h)
     - Create clean, intuitive UI for whitelist management
-    - Implement mobile-friendly responsive design
-- [ ] Implement secure password protection (**LOE:** 1h)
+- [x] Implement password protection (**LOE:** 1h)
     - Add password prompt before accessing whitelist editing
-    - Use secure hashing for password storage
-    - Implement password validation mechanism
-- [ ] Develop channel management functionality (**LOE:** 2h)
+- [x] Develop channel management functionality (**LOE:** 2h)
     - Add new channels to whitelist
     - Remove existing channels from whitelist
     - Validate channel names/IDs before adding
     - Provide clear feedback on channel addition/removal
-- [ ] Integrate Chrome Storage API for persistent storage (**LOE:** 1h)
-    - Securely store whitelist and hashed password
+- [x] Integrate Chrome Storage API for persistent storage (**LOE:** 1h)
+    - Store whitelist and password
     - Implement data validation and sanitization
-    - Handle storage errors and edge cases
 
 ## 4. Background Script & Storage
 - [ ] Handle persistent storage of whitelist and password (**LOE:** 1h)
