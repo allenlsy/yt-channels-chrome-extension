@@ -26,9 +26,14 @@
     - Implement data validation and sanitization
 
 ## 4. Background Script & Storage
-- [ ] Handle persistent storage of whitelist and password (**LOE:** 1h)
-- [ ] Manage communication between content script and options page (**LOE:** 1h)
-- [ ] Implement authentication logic for password protection (**LOE:** 1h)
+- [x] Handle persistent storage of whitelist and password (**LOE:** 1h)
+    - Switched to Chrome local storage
+    - Implemented secure password hashing
+- [x] Manage communication between content script and options page (**LOE:** 1h)
+    - Added robust message handling
+- [x] Implement authentication logic for password protection (**LOE:** 1h)
+    - Added secure password hashing with SHA-256
+    - Implemented password validation mechanism
 
 ## 5. Integration & Testing
 - [ ] Test full extension workflow on YouTube (**LOE:** 1h)
