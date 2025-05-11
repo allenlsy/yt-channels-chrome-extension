@@ -421,6 +421,12 @@ function isSubscribedChannel(videoElem) {
 }
 
 function filterVideosByWhitelist() {
+    // Ensure status indicator is created
+    const existingIndicator = document.getElementById('yt-channels-status-indicator');
+    if (!existingIndicator) {
+        createExtensionStatusIndicator();
+    }
+
     console.log('[yt-channels] filterVideosByWhitelist called: ', WHITELIST);
     // Only filter on specific YouTube pages
     const allowedPaths = [
