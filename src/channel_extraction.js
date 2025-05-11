@@ -87,6 +87,10 @@ function extractSubscribedChannels() {
                         'yt-channels-whitelist': updatedWhitelist
                     }, () => {
                         console.log(`[yt-channels] Updated whitelist. Total channels: ${updatedWhitelist.length}`);
+                        console.log('[yt-channels] Detailed Whitelist Update:');
+                        console.log('Existing Whitelist:', existingWhitelist);
+                        console.log('Extracted Channels:', extractedChannels);
+                        console.log('Updated Whitelist:', updatedWhitelist);
                                                 
                         resolve(extractedChannels);
                     });
