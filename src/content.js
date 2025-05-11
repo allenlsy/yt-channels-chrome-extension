@@ -13,13 +13,10 @@ let FILTER_SETTINGS_INITIALIZED = false;
  */
 function fetchExtensionSettings() {
     return new Promise((resolve) => {
-        chrome.runtime.sendMessage({ action: 'getWhitelist' }, (response) => {
-            WHITELIST = response.whitelist || [];
-        });
-
-        chrome.runtime.sendMessage({ action: 'getSettings' }, (response) => {
-            HIDE_SHORTS = response.hideShorts;
-            HIDE_SPONSORED = response.hideSponsored;
+        chrome.storage.local.get(['yt-channels-whitelist', 'yt-channels-hide-shorts', 'yt-channels-hide-sponsored'], (data) => {
+            WHITELIST = data['yt-channels-whitelist'] || [];
+            HIDE_SHORTS = data['yt-channels-hide-shorts'] || false;
+            HIDE_SPONSORED = data['yt-channels-hide-sponsored'] !== false;
             resolve();
         });
     });
