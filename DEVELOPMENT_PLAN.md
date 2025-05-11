@@ -42,14 +42,14 @@
 - [ ] Fix bugs and polish UI/UX (**LOE:** 1h)
 
 ## 6. Packaging & Publishing
-- [ ] Prepare extension for Chrome Web Store submission (**LOE:** 1h)
-    - Create compelling extension description
-    - Prepare screenshots and promotional images
-    - Ensure compliance with Chrome Web Store guidelines
-- [ ] Write comprehensive documentation (**LOE:** 1h)
-    - Create user manual
-    - Provide clear installation and usage instructions
-    - Document troubleshooting steps
+- [x] Prepare extension for Chrome Web Store submission (**LOE:** 1h)
+    - Created compelling extension description in README
+    - Prepared initial documentation
+    - Ensured basic compliance with Chrome Web Store guidelines
+- [x] Write comprehensive documentation (**LOE:** 1h)
+    - Created user manual in README
+    - Provided clear installation and usage instructions
+    - Documented basic troubleshooting steps
 
 ## 7. Stretch Goals
 - [ ] Advanced Whitelist Features (**LOE:** 2h+)

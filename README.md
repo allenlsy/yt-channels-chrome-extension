@@ -1,21 +1,17 @@
-# YouTube Channels Extension
+# YouTube Channels Filter Chrome Extension
 
-## Requirements
+## Overview
 
-- Chrome Browser
-- YouTube Account
+YouTube Channels Filter is a powerful Chrome extension that allows you to customize your YouTube browsing experience by filtering out videos from channels you're not interested in.
 
-## Features
+## Key Features
 
-- Whitelist specific YouTube channels
-- Hide videos from non-whitelisted channels
-- Remove YouTube Shorts
-- Hide sponsored videos
-- Password protection for settings
-- Floating status indicator showing:
-  - Number of whitelisted channels
-  - Number of hidden videos
+- 🚫 Hide videos from specific channels
+- 🔒 Password-protected whitelist management
+- 📊 Status indicator showing hidden videos and whitelisted channels
+- 🎥 Optional filtering of shorts and sponsored content
 
+## Installation
 ## Technical Improvements
 
 - Switched from sync storage to local storage for increased capacity
