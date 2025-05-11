@@ -444,28 +444,45 @@ function filterVideosByWhitelist() {
     const filterStats = {
         totalVideos: videos.length,
         whitelistedVideos: 0,
-        removedVideos: 0
+        removedVideos: 0,
+        extractionFailures: 0
     };
 
     videos.forEach(video => {
-        const channelInfo = extractChannelInfo(video);
-        const isWhitelisted = WHITELIST.includes(channelInfo.channelName.toLowerCase().trim());
+        try {
+            const channelInfo = extractChannelInfo(video);
+            console.log(`[yt-channels] Extracted channel: ${channelInfo.channelName}`);
 
-        if (isWhitelisted) {
-            // Keep whitelisted videos visible
-            video.style.display = '';
-            video.style.visibility = 'visible';
-            filterStats.whitelistedVideos++;
-        } else {
-            // Hide videos not in whitelist
-            video.style.display = 'none';
-            video.style.visibility = 'hidden';
-            filterStats.removedVideos++;
+            const isWhitelisted = WHITELIST.some(whitelistItem => 
+                channelInfo.channelName.toLowerCase().includes(whitelistItem.toLowerCase())
+            );
+
+            console.log(`[yt-channels] Channel ${channelInfo.channelName} whitelisted: ${isWhitelisted}`);
+
+            if (isWhitelisted) {
+                // Keep whitelisted videos visible
+                video.style.display = '';
+                video.style.visibility = 'visible';
+                video.removeAttribute('data-yt-channels-hidden');
+                filterStats.whitelistedVideos++;
+            } else {
+                // Hide videos not in whitelist
+                video.style.display = 'none';
+                video.style.visibility = 'hidden';
+                video.setAttribute('data-yt-channels-hidden', 'true');
+                filterStats.removedVideos++;
+            }
+        } catch (error) {
+            console.error('[yt-channels] Error processing video:', error);
+            filterStats.extractionFailures++;
         }
     });
 
     // Optional: Log filtering statistics
     console.log('[yt-channels] Filtering Results:', filterStats);
+
+    // Update status indicator
+    updateExtensionStatusIndicator();
 
     return videos.filter(video => video.style.display !== 'none');
 }
