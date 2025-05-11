@@ -1,8 +1,30 @@
-# YouTube Channels Filter Chrome Extension
+# YouTube Recommendation Cleaner
 
-## Overview
+## Why This Extension?
 
-YouTube Channels Filter is a powerful Chrome extension that allows you to customize your YouTube browsing experience by filtering out videos from channels you're not interested in.
+In the age of endless digital distractions, YouTube's recommendation algorithm can derail your focus and personal growth. YouTube Recommendation Cleaner is more than just a filtering tool—it's a productivity enhancement solution designed to transform your online learning and entertainment experience.
+
+## The Problem with Default Recommendations
+
+Modern recommendation algorithms are engineered to maximize engagement, often at the cost of your:
+- Attention span
+- Personal development
+- Mental clarity
+- Productive time
+
+These algorithms prioritize:
+- Viral content
+- Clickbait videos
+- Emotionally triggering content
+- Low-value entertainment
+
+## Our Solution: Intentional Viewing
+
+YouTube Recommendation Cleaner empowers you to:
+- 🧠 Curate an intentional learning environment
+- 🚫 Block distracting, low-value content
+- 📚 Focus on channels that contribute to your personal growth
+- ⏰ Reclaim hours of potentially wasted time
 
 ## Key Features
 
