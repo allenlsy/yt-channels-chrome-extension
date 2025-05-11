@@ -68,6 +68,11 @@ function extractSubscribedChannels() {
                 const extractedChannels = extractChannelNames();
                 
                 console.log(`[yt-channels] Extracted ${extractedChannels.length} channels`);
+                // Print out all extracted channels
+                console.log('[yt-channels] Extracted Channels:');
+                extractedChannels.forEach((channel, index) => {
+                    console.log(`${index + 1}. ${channel}`);
+                });
 
                 // Update whitelist
                 chrome.storage.sync.get('yt-channels-whitelist', (data) => {
@@ -82,6 +87,7 @@ function extractSubscribedChannels() {
                         'yt-channels-whitelist': updatedWhitelist
                     }, () => {
                         console.log(`[yt-channels] Updated whitelist. Total channels: ${updatedWhitelist.length}`);
+                                                
                         resolve(extractedChannels);
                     });
                 });
