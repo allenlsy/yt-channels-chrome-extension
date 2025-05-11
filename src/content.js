@@ -407,99 +407,71 @@ function hideVideo(video, reason) {
     // console.log(`[yt-channels] ${reason}`);
 }
 
-// Filter videos by whitelist
-function filterVideosByWhitelist() {
-    const videos = getVideoElements();
-    // console.log(`[yt-channels] Filtering ${videos.length} videos`);
+function isSubscribedChannel(videoElem) {
+    // Look for subscribed channel indicators in the video element
+    const subscribedSelectors = [
+        '[aria-label*="Subscribed"]',
+        '.badge-style-type-subscribed',
+        '.ytd-video-renderer .ytd-channel-name[subscribed]',
+        '.ytd-rich-item-renderer .ytd-channel-name[subscribed]',
+        '[title*="Subscribed"]',
+        '[aria-label*="Unsubscribe"]'
+    ];
 
+    return subscribedSelectors.some(selector => 
+        videoElem.querySelector(selector) !== null
+    );
+}
+
+function filterVideosByWhitelist() {
+    console.log('[yt-channels] filterVideosByWhitelist called: ', WHITELIST);
+    // Only filter on specific YouTube pages
+    const allowedPaths = [
+        '/',
+        '/feed/trending',
+        '/feed/recommended'
+    ];
+
+    const currentPath = window.location.pathname;
+    console.log('[yt-channels] currentPath: ', currentPath);
+    const isAllowedPage = allowedPaths.some(path => currentPath === path);
+    console.log('[yt-channels] isAllowedPage: ', isAllowedPage)
+
+    // If not on an allowed page, return all videos
+    if (!isAllowedPage) {
+        return getVideoElements();
+    }
+
+    console.log('[yt-channels] whitelist: ', WHITELIST);
+    const videos = getVideoElements();
     const filterStats = {
         totalVideos: videos.length,
         whitelistedVideos: 0,
-        removedVideos: 0,
-        sponsoredVideos: 0,
-        unidentifiedVideos: 0
+        removedVideos: 0
     };
 
-    function hideVideo(video, reason) {
-        // Multiple methods to hide videos
-        video.style.display = 'none';
-        video.style.visibility = 'hidden';
-        video.style.opacity = '0';
-        video.style.height = '0';
-        video.style.overflow = 'hidden';
-        
-        // Hide parent containers
-        const parentContainers = [
-            'ytd-rich-item-renderer',
-            'ytd-video-renderer',
-            'ytd-grid-video-renderer',
-            '.ytd-shelf-renderer'
-        ];
-
-        parentContainers.forEach(selector => {
-            const container = video.closest(selector);
-            if (container) {
-                container.style.display = 'none';
-                container.style.visibility = 'hidden';
-                container.style.height = '0';
-                container.style.overflow = 'hidden';
-            }
-        });
-
-        // console.log(`[yt-channels] ${reason}`);
-    }
-
-    videos.forEach(function(video) {
+    videos.forEach(video => {
         const channelInfo = extractChannelInfo(video);
-        const channelName = channelInfo.channelName.toLowerCase();
-        
-        // More flexible whitelisting
-        const isWhitelisted = WHITELIST.some(wlChannel => 
-            channelName.includes(wlChannel.toLowerCase())
-        );
-        
-        const isSponsoredVideo = checkIfSponsoredVideo(video);
+        const isWhitelisted = WHITELIST.includes(channelInfo.channelName.toLowerCase().trim());
 
-        if (isSponsoredVideo) {
-            hideVideo(video, `Hiding sponsored video from channel: ${channelName}`);
-            filterStats.sponsoredVideos++;
-            filterStats.removedVideos++;
-        } else if (!isWhitelisted) {
-            hideVideo(video, `Hiding non-whitelisted video from channel: ${channelName}`);
-            filterStats.removedVideos++;
-        } else if (channelName === 'unknown channel') {
-            hideVideo(video, 'Hiding unidentified video');
-            filterStats.unidentifiedVideos++;
-        } else {
-            // Ensure whitelisted videos are visible
+        if (isWhitelisted) {
+            // Keep whitelisted videos visible
             video.style.display = '';
             video.style.visibility = 'visible';
-            video.style.opacity = '1';
-            video.style.height = 'auto';
             filterStats.whitelistedVideos++;
+        } else {
+            // Hide videos not in whitelist
+            video.style.display = 'none';
+            video.style.visibility = 'hidden';
+            filterStats.removedVideos++;
         }
     });
 
-    // console.log('[yt-channels] Whitelist Filtering Results:', filterStats);
+    // Optional: Log filtering statistics
+    console.log('[yt-channels] Filtering Results:', filterStats);
+
     return videos.filter(video => video.style.display !== 'none');
 }
-
-// ... rest of the code remains the same ...
-
-// // Mock whitelist for development (channel names)
-// const WHITELIST = [
-//     "Veritasium",
-//     "Kurzgesagt – In a Nutshell",
-//     "MKBHD",
-//     "Mr Beast",
-//     "MrBeast"
-//     // Add more channel names here for testing
-// ].map(function(name) { 
-//     return name.trim().toLowerCase(); 
-// }); // Normalize for case-insensitive match
-
-// Debug function to print whitelist
-// console.log('[yt-channels] Whitelist:', WHITELIST);
 
 /**
  * Filters videos based on whitelist
@@ -524,86 +496,6 @@ function logAllChannels() {
     // });
 
     return channels;
-}
-
-function filterVideosByWhitelist() {
-    // Only filter on YouTube home page
-    if (window.location.pathname !== '/' && !window.location.pathname.startsWith('/feed/')) {
-        // console.log('[yt-channels] Skipping filtering. Not on home page.');
-        return [];
-    }
-
-    const videos = getVideoElements();
-    // console.log(`[yt-channels] Filtering ${videos.length} videos`);
-
-    // Track channel statistics
-    const channelStats = {
-        total: videos.length,
-        whitelisted: 0,
-        removed: 0,
-        sponsored: 0,
-        nonWhitelisted: 0,
-        unidentified: 0
-    };
-
-    function hideVideo(video, reason) {
-        // Multiple methods to hide videos
-        video.style.display = 'none';
-        video.style.visibility = 'hidden';
-        video.style.opacity = '0';
-        
-        // Remove from layout
-        if (video.closest('ytd-rich-item-renderer')) {
-            video.closest('ytd-rich-item-renderer').style.display = 'none';
-        }
-        
-        // Additional hiding for different YouTube layouts
-        const parentContainers = [
-            'ytd-rich-item-renderer',
-            'ytd-video-renderer',
-            'ytd-grid-video-renderer',
-            '.ytd-shelf-renderer'
-        ];
-
-        parentContainers.forEach(selector => {
-            const container = video.closest(selector);
-            if (container) {
-                container.style.display = 'none';
-                container.style.visibility = 'hidden';
-                container.style.height = '0';
-                container.style.overflow = 'hidden';
-            }
-        });
-
-        // console.log(`[yt-channels] ${reason}`);
-    }
-
-    videos.forEach(function(video) {
-        const channelInfo = extractChannelInfo(video);
-        const channelName = channelInfo.channelName;
-        const isWhitelisted = WHITELIST.some(wlChannel => 
-            channelName.toLowerCase().includes(wlChannel.toLowerCase())
-        );
-        const isSponsoredVideo = checkIfSponsoredVideo(video);
-
-        if (isSponsoredVideo) {
-            hideVideo(video, `Hiding sponsored video from channel: ${channelName}`);
-            channelStats.sponsored++;
-            channelStats.removed++;
-        } else if (!isWhitelisted) {
-            hideVideo(video, `Hiding non-whitelisted video from channel: ${channelName}`);
-            channelStats.nonWhitelisted++;
-            channelStats.removed++;
-        } else {
-            video.style.display = '';
-            video.style.visibility = 'visible';
-            video.style.opacity = '1';
-            channelStats.whitelisted++;
-        }
-    });
-
-    // console.log('[yt-channels] Whitelist Filtering Results:', channelStats);
-    return videos.filter(video => video.style.display !== 'none');
 }
 
 /**
@@ -703,17 +595,17 @@ function checkIfSponsoredVideo(videoElem) {
 
 // Wait for page to fully load before first filtering
 function initializeExtension() {
-    // console.log('[yt-channels] Initializing extension');
+    console.log('[yt-channels] Initializing extension');
     
     // Ensure page is fully loaded
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
-            // console.log('[yt-channels] DOM fully loaded');
+            console.log('[yt-channels] DOM fully loaded');
             filterVideosByWhitelist();
             setupInfiniteScrollObserver();
         });
     } else {
-        // console.log('[yt-channels] Page already loaded');
+        console.log('[yt-channels] Page already loaded');
         filterVideosByWhitelist();
         setupInfiniteScrollObserver();
     }
@@ -749,7 +641,7 @@ function setupInfiniteScrollObserver() {
         return;
     }
 
-    // console.log('[yt-channels] Setting up MutationObserver on:', targetNode);
+    console.log('[yt-channels] Setting up MutationObserver on:', targetNode);
 
     // More efficient configuration
     const config = { 
@@ -763,7 +655,7 @@ function setupInfiniteScrollObserver() {
     const debouncedFiltering = () => {
         if (debounceTimer) clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
-            // console.log('[yt-channels] Applying delayed filtering');
+            console.log('[yt-channels] Applying delayed filtering');
             filterVideosByWhitelist();
         }, 500); // 500ms delay to reduce rapid successive calls
     };
@@ -780,7 +672,7 @@ function setupInfiniteScrollObserver() {
         );
 
         if (hasVideoMutations) {
-            // console.log('[yt-channels] Detected potential video content changes');
+            console.log('[yt-channels] Detected potential video content changes');
             debouncedFiltering();
         }
     };
@@ -789,7 +681,7 @@ function setupInfiniteScrollObserver() {
     const observer = new MutationObserver(callback);
     observer.observe(targetNode, config);
 
-    // console.log('[yt-channels] MutationObserver started successfully');
+    console.log('[yt-channels] MutationObserver started successfully');
 }
 
 // Initialize the extension

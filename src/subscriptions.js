@@ -19,26 +19,38 @@ function extractAllSubscribedChannels() {
         function scrollAndExtract() {
             // Scroll incrementally to trigger lazy loading
             console.log(`[yt-channels] Scroll attempt ${scrollAttempts + 1}: Scrolling by ${window.innerHeight}px`);
+            
+            // Use more robust selectors for YouTube's dynamic content
+            const channelSelectors = [
+                'ytd-channel-renderer a#channel-title',
+                'ytd-subscription-renderer a.ytd-channel-name',
+                'a[href^="/channel/"]',
+                'a[href^="/c/"]'
+            ];
+
+            // Scroll and wait for content to load
             window.scrollBy(0, window.innerHeight);
             scrollAttempts++;
 
-            // Wait for content to load
+            // Longer timeout to ensure content loads
             setTimeout(() => {
-                const channelSelectors = [
-                    'ytd-channel-renderer .ytd-channel-name a',
-                    'ytd-subscription-renderer .ytd-channel-name a'
-                ];
-
-                // Extract channel names
                 let newChannelsFound = 0;
+                
+                // Broader channel name extraction
                 channelSelectors.forEach(selector => {
                     document.querySelectorAll(selector).forEach(elem => {
-                        const channelName = elem.textContent.trim();
+                        // Try multiple ways to extract channel name
+                        const channelName = 
+                            elem.textContent.trim() || 
+                            elem.getAttribute('title') || 
+                            elem.getAttribute('aria-label');
+                        
                         if (channelName) {
-                            if (!subscriptions.has(channelName.toLowerCase())) {
+                            const normalizedName = channelName.toLowerCase();
+                            if (!subscriptions.has(normalizedName)) {
                                 newChannelsFound++;
+                                subscriptions.add(normalizedName);
                             }
-                            subscriptions.add(channelName.toLowerCase());
                         }
                     });
                 });
@@ -57,8 +69,9 @@ function extractAllSubscribedChannels() {
                     scrollAttempts >= maxScrollAttempts || 
                     (window.innerHeight + window.scrollY) >= document.body.offsetHeight;
 
-                if (shouldStop) {
+                if (shouldStop || newChannelsFound === 0) {
                     console.log(`[yt-channels] Stopping scroll. Attempts: ${scrollAttempts}, Total subscriptions: ${subscriptions.size}`);
+                    
                     // Store subscriptions
                     chrome.storage.sync.set({ 
                         'yt-channels-subscriptions': Array.from(subscriptions) 
@@ -71,7 +84,7 @@ function extractAllSubscribedChannels() {
 
                 // Continue scrolling
                 scrollAndExtract();
-            }, 1500);
+            }, 2000); // Increased timeout
         }
 
         // Start scrolling process
@@ -90,7 +103,6 @@ function getSubscriptionsList() {
     if (!window.location.href.includes('/feed/subscriptions')) {
         return Promise.resolve([]);
     }
-
     return extractAllSubscribedChannels()
         .then(subscriptions => {
             console.log(`[yt-channels] Found ${subscriptions.length} subscribed channels`);
