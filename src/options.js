@@ -17,6 +17,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const hideShortsCb = document.getElementById('hide-shorts');
     const hideSponsoredCb = document.getElementById('hide-sponsored');
 
+    // Add channel counter element
+    const channelCounter = document.createElement('div');
+    channelCounter.id = 'channel-counter';
+    channelCounter.style.marginBottom = '10px';
+    channelCounter.style.fontWeight = 'bold';
+    whitelistSection.insertBefore(channelCounter, whitelistSection.firstChild);
+
     // Utility function to show status message
     function showStatus(message, isError = false) {
         statusMessage.textContent = message;
@@ -104,6 +111,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const sortedChannels = [...whitelist].sort((a, b) => a.localeCompare(b));
             whitelistContainer.innerHTML = '';
 
+            // Update channel counter
+            channelCounter.textContent = `Total Channels: ${whitelist.length}`;
+
             sortedChannels.forEach((channel, index) => {
                 const li = document.createElement('li');
                 li.innerHTML = `
@@ -111,13 +121,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     <button class="remove-channel" data-channel="${channel}">Remove</button>
                 `;
                 whitelistContainer.appendChild(li);
+            });
+
             // If no channels, show a message
             if (whitelist.length === 0) {
                 const noChannelsMsg = document.createElement('li');
                 noChannelsMsg.textContent = 'No channels in whitelist';
                 noChannelsMsg.style.color = 'gray';
                 whitelistContainer.appendChild(noChannelsMsg);
-            }            });
+            }
 
             // Add event listeners to remove buttons
             document.querySelectorAll('.remove-channel').forEach(btn => {

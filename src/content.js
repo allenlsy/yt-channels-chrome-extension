@@ -440,9 +440,19 @@ function filterVideosByWhitelist() {
     const isAllowedPage = allowedPaths.some(path => currentPath === path);
     console.log('[yt-channels] isAllowedPage: ', isAllowedPage)
 
-    // If not on an allowed page, return all videos
+    // Hide status indicator and return all videos if not on an allowed page
     if (!isAllowedPage) {
+        const indicator = document.getElementById('yt-channels-status-indicator');
+        if (indicator) {
+            indicator.style.display = 'none';
+        }
         return getVideoElements();
+    }
+
+    // Show status indicator on allowed pages
+    const indicator = document.getElementById('yt-channels-status-indicator');
+    if (indicator) {
+        indicator.style.display = 'flex';
     }
 
     console.log('[yt-channels] whitelist: ', WHITELIST);
@@ -706,33 +716,74 @@ function setupInfiniteScrollObserver() {
 
 // Initialize the extension
 initializeExtension();
+
+// Update status indicator
+function updateExtensionStatusIndicator() {
+    const whitelistCountElem = document.getElementById('whitelisted-channels-count');
+    const hiddenVideosCountElem = document.getElementById('hidden-videos-count');
+
+    if (whitelistCountElem && hiddenVideosCountElem) {
+        // Get whitelist count from storage
+        chrome.storage.local.get('yt-channels-whitelist', (data) => {
+            const whitelist = data['yt-channels-whitelist'] || [];
+            whitelistCountElem.textContent = `${whitelist.length} Channels`;
+        });
+
+        // Count hidden videos
+        const hiddenVideos = document.querySelectorAll('[data-yt-channels-hidden="true"]');
+        hiddenVideosCountElem.textContent = `${hiddenVideos.length} Videos`;
+    }
+}
+
 // Create floating extension status indicator
 function createExtensionStatusIndicator() {
-    // Only create on YouTube home page
-    const currentUrl = window.location.href;
-    if (!currentUrl.includes("https://www.youtube.com/") || 
-        currentUrl.includes("watch?") || 
-        currentUrl.includes("channel") || 
-        currentUrl.includes("playlist")) {
-        return null;
+    // Remove any existing indicator
+    const existingIndicator = document.getElementById('yt-channels-status-indicator');
+    if (existingIndicator) {
+        existingIndicator.remove();
     }
 
-    // Create status indicator element
-    const statusIndicator = document.createElement("div");
-    statusIndicator.id = "yt-channels-status-indicator";
-    statusIndicator.style.position = "fixed";
-    statusIndicator.style.bottom = "20px";
-    statusIndicator.style.right = "20px";
-    statusIndicator.style.backgroundColor = "rgba(0, 0, 0, 0.7)";
-    statusIndicator.style.color = "white";
-    statusIndicator.style.padding = "10px";
-    statusIndicator.style.borderRadius = "5px";
-    statusIndicator.style.zIndex = "9999";
-    statusIndicator.style.fontSize = "14px";
-    statusIndicator.style.display = "none";
+    // Create indicator element
+    const indicator = document.createElement('div');
+    indicator.id = 'yt-channels-status-indicator';
+    indicator.innerHTML = `
+        <style>
+            #yt-channels-status-indicator {
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 9999;
+                background-color: rgba(0,0,0,0.8);
+                color: white;
+                padding: 10px 15px;
+                border-radius: 5px;
+                display: flex;
+                align-items: center;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+                font-size: 14px;
+            }
+            #yt-channels-status-indicator .status-item {
+                margin: 0 10px;
+                display: flex;
+                align-items: center;
+            }
+            #yt-channels-status-indicator .status-icon {
+                margin-right: 5px;
+                font-weight: bold;
+            }
+        </style>
+        <div class="status-item">
+            <span class="status-icon">🔒</span>
+            <span id="whitelisted-channels-count">0 Channels</span>
+        </div>
+        <div class="status-item">
+            <span class="status-icon">👀</span>
+            <span id="hidden-videos-count">0 Videos</span>
+        </div>
+    `;
 
-    // Append to body
-    document.body.appendChild(statusIndicator);
-
-    return statusIndicator;
+    // Add to body
+    document.body.appendChild(indicator);
+    return indicator;
 }

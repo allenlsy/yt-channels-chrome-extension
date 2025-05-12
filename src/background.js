@@ -3,13 +3,45 @@
 
 // Migrate legacy storage to local storage on first install or update
 chrome.runtime.onInstalled.addListener((details) => {
-    if (details.reason === 'install' || details.reason === 'update') {
-        // Set default settings
+    console.log('[yt-channels] Extension event:', details.reason);
+    
+    if (details.reason === 'install') {
+        console.log('[yt-channels] First time installation - setting default settings');
+        // First-time installation: set default settings
         chrome.storage.local.set({
             'yt-channels-whitelist': [],
             'yt-channels-hide-shorts': false,
             'yt-channels-hide-sponsored': true,
             'yt-channels-password-hash': null
+        });
+    } else {
+        // For both 'update' and 'reload' cases
+        console.log('[yt-channels] Extension update/reload detected - preserving settings');
+        // Preserve existing settings
+        chrome.storage.local.get(null, (currentData) => {
+            console.log('[yt-channels] Current settings before update:', currentData);
+            
+            const defaultSettings = {
+                'yt-channels-whitelist': currentData['yt-channels-whitelist'] || [],
+                'yt-channels-hide-shorts': currentData['yt-channels-hide-shorts'] || false,
+                'yt-channels-hide-sponsored': currentData['yt-channels-hide-sponsored'] !== false,
+                'yt-channels-password-hash': currentData['yt-channels-password-hash'] || null
+            };
+
+            console.log('[yt-channels] Settings to be preserved:', defaultSettings);
+
+            // Merge existing data with any new default settings
+            chrome.storage.local.set(defaultSettings, () => {
+                if (chrome.runtime.lastError) {
+                    console.error('[yt-channels] Error preserving settings:', chrome.runtime.lastError);
+                } else {
+                    console.log('[yt-channels] Successfully preserved settings during update');
+                    // Verify the preservation
+                    chrome.storage.local.get('yt-channels-whitelist', (verifyData) => {
+                        console.log('[yt-channels] Verification - Whitelist after update:', verifyData['yt-channels-whitelist']);
+                    });
+                }
+            });
         });
     }
 });
