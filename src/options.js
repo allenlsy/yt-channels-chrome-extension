@@ -55,33 +55,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 3000);
     }
 
-    // Check authentication status first
-    chrome.runtime.sendMessage({ action: 'checkAuth' }, (response) => {
-        if (response.isAuthenticated) {
-            showSettings();
-        } else {
-            // Check if password is set
-            chrome.storage.local.get('yt-channels-password-hash', (data) => {
-                if (!data['yt-channels-password-hash']) {
-                    // No password set, show password setup
-                    passwordSetup.style.display = 'block';
-                    passwordPrompt.style.display = 'none';
-                } else {
-                    // Password exists, show password prompt
-                    passwordSetup.style.display = 'none';
-                    passwordPrompt.style.display = 'block';
-                }
-                passwordSection.style.display = 'block';
-            });
-        }
-    });
-
     // Load settings
     function loadSettings() {
+        console.log('Loading settings...');
         chrome.runtime.sendMessage({ action: 'getSettings' }, (response) => {
-            if (response.isAuthenticated) {
-                showAdvancedSettings();
-            }
+            console.log('Received settings:', response);
             
             hideShortsCb.checked = response.hideShorts;
             hideSponsoredCb.checked = response.hideSponsored;
@@ -89,6 +67,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const percentage = response.randomPercentage || 0;
             nonWhitelistPercentage.value = percentage;
             percentageDisplay.textContent = `${percentage}%`;
+            
+            console.log('Updated checkbox states:', {
+                hideShorts: hideShortsCb.checked,
+                hideSponsored: hideSponsoredCb.checked,
+                hidePlayables: hidePlayablesCb.checked
+            });
+
+            if (response.isAuthenticated) {
+                showAdvancedSettings();
+            }
         });
 
         // Load whitelist
@@ -153,6 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function showSettings() {
+        console.log('Showing settings...');
         // Hide password section
         passwordSection.style.display = 'none';
         
@@ -535,6 +524,28 @@ document.addEventListener('DOMContentLoaded', () => {
         event.target.value = '';
     });
 
-    // Initialize
-    document.addEventListener('DOMContentLoaded', loadSettings);
+    // Check authentication status first
+    chrome.runtime.sendMessage({ action: 'checkAuth' }, (response) => {
+        console.log('Auth check response:', response);
+        if (response.isAuthenticated) {
+            showSettings();
+        } else {
+            // Check if password is set
+            chrome.storage.local.get('yt-channels-password-hash', (data) => {
+                if (!data['yt-channels-password-hash']) {
+                    // No password set, show password setup
+                    passwordSetup.style.display = 'block';
+                    passwordPrompt.style.display = 'none';
+                } else {
+                    // Password exists, show password prompt
+                    passwordSetup.style.display = 'none';
+                    passwordPrompt.style.display = 'block';
+                }
+                passwordSection.style.display = 'block';
+            });
+        }
+    });
+
+    // Also load settings immediately to ensure they're loaded regardless of auth state
+    loadSettings();
 });

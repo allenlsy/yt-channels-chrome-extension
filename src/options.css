@@ -282,3 +282,47 @@ button:hover {
 #remove-all-blacklist-channels-btn:hover {
     background-color: #b71c1c;
 }
+
+/* Donation Section */
+#donation-section {
+    text-align: center;
+    padding: 30px 20px;
+    margin-top: 30px;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+#donation-section h2 {
+    color: #333;
+    margin-bottom: 15px;
+}
+
+#donation-section p {
+    color: #666;
+    margin-bottom: 20px;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.donation-buttons {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    align-items: center;
+}
+
+.donate-button {
+    transition: transform 0.2s ease;
+    display: inline-block;
+}
+
+.donate-button:hover {
+    transform: translateY(-2px);
+}
+
+.donate-button img {
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}

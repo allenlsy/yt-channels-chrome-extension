@@ -2,6 +2,11 @@
 
 All notable changes to the yt-channels extension will be documented in this file.
 
+## [0.5.9] - 2024-03-21
+
+### Added
+- Added donation buttons (Buy Me a Coffee and Ko-fi) to support extension development
+
 ## [0.5.8] - 2024-03-21
 
 ### Fixed

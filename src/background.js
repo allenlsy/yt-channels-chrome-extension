@@ -180,13 +180,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                 'yt-channels-is-authenticated',
                 'yt-channels-non-whitelist-percentage'
             ], (data) => {
-                sendResponse({
+                console.log('Retrieved settings from storage:', data);
+                const settings = {
                     hideShorts: data['yt-channels-hide-shorts'] || false,
                     hideSponsored: data['yt-channels-hide-sponsored'] !== false,
                     hidePlayables: data['yt-channels-hide-playables'] || false,
                     isAuthenticated: data['yt-channels-is-authenticated'] || false,
                     randomPercentage: data['yt-channels-non-whitelist-percentage'] || 0
-                });
+                };
+                console.log('Sending settings to options page:', settings);
+                sendResponse(settings);
             });
             return true;
 
