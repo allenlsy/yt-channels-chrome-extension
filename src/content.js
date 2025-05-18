@@ -512,12 +512,16 @@ function filterVideosByWhitelist() {
         createExtensionStatusIndicator();
     }
 
+    // Don't filter search results
+    if (window.location.pathname === '/results') {
+        return getVideoElements();
+    }
+
     // Only filter on specific YouTube pages
     const allowedPaths = [
         '/',
         '/feed/trending',
-        '/feed/recommended',
-        '/results'  // Add search results page
+        '/feed/recommended'
     ];
 
     const currentPath = window.location.pathname;
@@ -718,6 +722,12 @@ function checkIfSponsoredVideo(videoElem) {
 function initializeExtension() {
     console.log('[yt-channels] Initializing extension');
     
+    // Don't initialize on search results page
+    if (window.location.pathname === '/results') {
+        console.log('[yt-channels] On search results page, skipping initialization');
+        return;
+    }
+    
     // Ensure page is fully loaded
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
@@ -833,28 +843,49 @@ function createExtensionStatusIndicator() {
                 <span class="label">Randomly show:</span>
                 <span id="random-videos-percentage"></span>
             </div>
-            <div class="hint-container">
-                <a href="#" class="hint-link">Import from subscribed channels</a>
-                <span>?</span>
-            </div>
             <div class="settings-container">
                 <a href="#" class="settings-link" title="Extension Settings">⚙️</a>
             </div>
         </div>
+        <div class="hint-container" style="display: none;">
+            <div class="hint-message">
+                <span>Your whitelist is empty. </span>
+                <a href="/feed/channels" class="hint-link">Click here to import your subscribed channels</a>
+                <span> to get started.</span>
+            </div>
+        </div>
     `;
+
+    // Add styles for the hint container
+    const style = document.createElement('style');
+    style.textContent = `
+        .hint-container {
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            margin: 5px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .hint-message {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        .hint-link {
+            color: #065fd4;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .hint-link:hover {
+            text-decoration: underline;
+        }
+    `;
+    document.head.appendChild(style);
 
     // Add to body
     document.body.appendChild(indicator);
     
-    // Add click handler for the hint link
-    const hintLink = indicator.querySelector('.hint-link');
-    if (hintLink) {
-        hintLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            window.location.href = '/feed/channels';
-        });
-    }
-
     // Add click handler for the settings link
     const settingsLink = indicator.querySelector('.settings-link');
     if (settingsLink) {
@@ -875,6 +906,12 @@ function updateExtensionStatusIndicator() {
     const indicator = document.getElementById('yt-channels-status-indicator');
     if (!indicator) return;
 
+    // Hide indicator on search pages and video watch pages
+    if (window.location.pathname === '/results' || window.location.pathname === '/watch') {
+        indicator.style.display = 'none';
+        return;
+    }
+
     // Get whitelist count and random percentage from storage
     chrome.storage.local.get([
         'yt-channels-whitelist', 
@@ -891,9 +928,7 @@ function updateExtensionStatusIndicator() {
         if (whitelistCount === 0) {
             // Show hint for empty whitelist
             if (statusContent) statusContent.style.display = 'none';
-            if (hintContainer) {
-                hintContainer.style.display = 'flex';
-            }
+            if (hintContainer) hintContainer.style.display = 'block';
         } else {
             // Show normal status
             if (statusContent) {
@@ -903,11 +938,13 @@ function updateExtensionStatusIndicator() {
                     whitelistCountElem.textContent = `${whitelistCount} Channels`;
                 }
                 
-                // Count hidden and random videos
-                const hiddenVideos = document.querySelectorAll('[data-yt-channels-hidden="true"]');
+                // Count hidden videos only on allowed pages
                 const hiddenVideosCountElem = indicator.querySelector('#hidden-videos-count');
                 if (hiddenVideosCountElem) {
-                    hiddenVideosCountElem.textContent = `${hiddenVideos.length}`;
+                    // Reset counter when not on main feed pages
+                    const isMainFeedPage = ['/', '/feed/trending', '/feed/recommended'].includes(window.location.pathname);
+                    const hiddenCount = isMainFeedPage ? document.querySelectorAll('[data-yt-channels-hidden="true"]').length : 0;
+                    hiddenVideosCountElem.textContent = `${hiddenCount}`;
                 }
 
                 // Always show random percentage
@@ -919,13 +956,27 @@ function updateExtensionStatusIndicator() {
             if (hintContainer) hintContainer.style.display = 'none';
         }
         
-        // Only show on relevant pages
-        const isRelevantPage = window.location.pathname === '/' || 
-                             window.location.pathname === '/feed/subscriptions' ||
-                             window.location.pathname === '/feed/trending';
+        // Only show on relevant pages (home, subscriptions, trending)
+        const isRelevantPage = ['/', '/feed/subscriptions', '/feed/trending'].includes(window.location.pathname);
         indicator.style.display = isRelevantPage ? 'flex' : 'none';
     });
 }
+
+// Listen for page navigation
+let lastPath = window.location.pathname;
+const observer = new MutationObserver(() => {
+    const currentPath = window.location.pathname;
+    if (currentPath !== lastPath) {
+        lastPath = currentPath;
+        updateExtensionStatusIndicator();
+    }
+});
+
+// Observe changes to the URL (YouTube is a SPA)
+observer.observe(document.body, {
+    childList: true,
+    subtree: true
+});
 
 // Create indicator when script loads and after DOM is ready
 if (document.readyState === 'loading') {

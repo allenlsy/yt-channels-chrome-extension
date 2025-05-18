@@ -7,6 +7,8 @@ All notable changes to the yt-channels extension will be documented in this file
 ### Fixed
 - Fixed extension modifying search results page
 - Improved empty whitelist hint message to guide users to import subscribed channels
+- Fixed counters not resetting when navigating between pages
+- Fixed floating indicator showing on video watch pages
 
 ## [0.6.0] - 2024-03-21
 
