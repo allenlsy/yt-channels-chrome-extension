@@ -2,6 +2,33 @@
 
 All notable changes to the yt-channels extension will be documented in this file.
 
+## [0.6.0] - 2024-03-21
+
+### Added
+- Comprehensive documentation with features and use cases
+- Donation support through Buy Me a Coffee
+- Password protection for settings
+- Advanced settings section with:
+  - YouTube Shorts filtering
+  - Sponsored content filtering
+  - YouTube Games filtering
+  - Random non-whitelist video percentage
+- Import/Export functionality for whitelist and blacklist
+- Status indicator showing hidden/shown video counts
+- Quick action icons for channel management
+- Case-insensitive channel name matching
+
+### Changed
+- Simplified floating indicator display
+- Enhanced UI for settings page
+- Improved settings initialization
+
+### Fixed
+- Fixed options page not showing current settings state
+- Fixed blacklist icon appearing on whitelisted channels
+- Fixed case sensitivity issues in channel name matching
+- Fixed random percentage slider not updating in real-time
+
 ## [0.5.9] - 2024-03-21
 
 ### Added
