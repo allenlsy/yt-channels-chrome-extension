@@ -2,6 +2,15 @@
 
 All notable changes to the yt-channels extension will be documented in this file.
 
+## [0.5.8] - 2024-03-21
+
+### Fixed
+- Fixed options page not showing current settings state for:
+  - Hide YouTube Shorts toggle
+  - Hide YouTube Games toggle
+  - Random percentage slider
+- Improved settings initialization to load regardless of authentication state
+
 ## [0.5.7] - 2024-03-21
 
 ### Added
