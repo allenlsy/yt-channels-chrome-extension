@@ -2,6 +2,12 @@
 
 All notable changes to the yt-channels extension will be documented in this file.
 
+## [0.6.1] - 2024-03-21
+
+### Fixed
+- Fixed extension modifying search results page
+- Improved empty whitelist hint message to guide users to import subscribed channels
+
 ## [0.6.0] - 2024-03-21
 
 ### Added

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "yt-channels",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Control your YouTube experience by showing only videos from whitelisted channels.",
   "permissions": [
     "storage",
