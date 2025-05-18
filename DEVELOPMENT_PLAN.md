@@ -10,6 +10,10 @@
 - [x] Detect and parse video elements and their channel info (**LOE:** 2h)
 - [x] Implement logic to hide/remove videos not in the whitelist (**LOE:** 2h)
 - [x] Test filtering on various YouTube pages (**LOE:** 1h)
+- [x] Add smart empty whitelist guidance (**LOE:** 1h)
+    - Show friendly message when whitelist is empty
+    - Add direct link to import from subscriptions
+    - Implement interactive UI elements
 
 ## 3. Options Page: Whitelist Management
 - [x] Design responsive and user-friendly options.html (**LOE:** 2h)
@@ -36,10 +40,11 @@
     - Implemented password validation mechanism
 
 ## 5. Integration & Testing
-- [ ] Test full extension workflow on YouTube (**LOE:** 1h)
-- [ ] Ensure whitelist updates reflect immediately (**LOE:** 0.5h)
-- [ ] Test password protection and edge cases (**LOE:** 0.5h)
-- [ ] Fix bugs and polish UI/UX (**LOE:** 1h)
+- [x] Test full extension workflow on YouTube (**LOE:** 1h)
+- [x] Ensure whitelist updates reflect immediately (**LOE:** 0.5h)
+- [x] Test password protection and edge cases (**LOE:** 0.5h)
+- [x] Fix bugs and polish UI/UX (**LOE:** 1h)
+- [x] Test empty whitelist guidance feature (**LOE:** 0.5h)
 
 ## 6. Packaging & Publishing
 - [x] Prepare extension for Chrome Web Store submission (**LOE:** 1h)
@@ -50,16 +55,21 @@
     - Created user manual in README
     - Provided clear installation and usage instructions
     - Documented basic troubleshooting steps
+    - Updated documentation with new features
 
 ## 7. Stretch Goals
-- [ ] Advanced Whitelist Features (**LOE:** 2h+)
+- [x] Advanced Whitelist Features (**LOE:** 2h+)
     - Import/export whitelist functionality
     - Backup and restore whitelist settings
-    - Password recovery mechanism
+    - Simplified export format (v0.5.2)
 - [ ] Cross-Device Synchronization (**LOE:** 2h+)
     - Sync whitelist across multiple devices
     - Implement secure cloud synchronization
     - Handle sync conflicts gracefully
+- [ ] Enhanced User Onboarding (**LOE:** 2h+)
+    - Interactive tutorial for new users
+    - Contextual help tooltips
+    - Improved subscription import workflow
 
 ---
 Let me know if you want to adjust the plan or add more details to any step!

@@ -109,6 +109,37 @@ button:hover {
     margin: 10px 0;
 }
 
+.range-setting {
+    margin: 20px 0;
+    padding: 10px;
+    background-color: #f8f8f8;
+    border-radius: 4px;
+}
+
+.range-setting label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+.range-setting input[type="range"] {
+    width: 100%;
+    margin: 10px 0;
+}
+
+#percentage-display {
+    display: inline-block;
+    margin-left: 10px;
+    font-weight: bold;
+    color: #4CAF50;
+}
+
+.setting-description {
+    color: #666;
+    font-size: 0.9em;
+    margin-top: 5px;
+}
+
 .status-message {
     text-align: center;
     padding: 10px;
@@ -152,4 +183,102 @@ button:hover {
     .container {
         padding: 15px;
     }
+}
+
+.whitelist-actions {
+    margin: 15px 0;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.action-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 15px;
+    border: none;
+    border-radius: 4px;
+    background-color: #f0f0f0;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.2s;
+}
+
+.action-btn:hover {
+    background-color: #e0e0e0;
+}
+
+.action-btn .icon {
+    font-size: 16px;
+}
+
+.import-container {
+    position: relative;
+    display: inline-block;
+}
+
+#blacklist-section {
+    margin-top: 30px;
+    padding: 20px;
+    background-color: #fff3f3;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+#blacklist-section h2 {
+    color: #d32f2f;
+    margin-bottom: 20px;
+}
+
+#blacklist-container {
+    margin-top: 20px;
+    padding: 0;
+    list-style: none;
+}
+
+#blacklist-container li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    background-color: #fff;
+    border: 1px solid #ffcdd2;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}
+
+#blacklist-container li:hover {
+    background-color: #ffebee;
+}
+
+.blacklist-actions {
+    display: flex;
+    gap: 10px;
+    margin: 15px 0;
+}
+
+#blacklist-section .action-btn {
+    background-color: #d32f2f;
+}
+
+#blacklist-section .action-btn:hover {
+    background-color: #b71c1c;
+}
+
+#add-blacklist-channel-btn {
+    background-color: #d32f2f;
+}
+
+#add-blacklist-channel-btn:hover {
+    background-color: #b71c1c;
+}
+
+#remove-all-blacklist-channels-btn {
+    background-color: #c62828;
+}
+
+#remove-all-blacklist-channels-btn:hover {
+    background-color: #b71c1c;
 }

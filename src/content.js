@@ -375,69 +375,40 @@ function getVideoElements() {
  * Returns { channelName, channelUrl }
  */
 function extractChannelInfo(videoElem) {
-    // Ultra-comprehensive channel name and URL extraction
+    // Primary selectors for channel name
     const channelSelectors = [
-        // Primary selectors
-        'a.yt-simple-endpoint.style-scope.yt-formatted-string',
-        'yt-formatted-string.ytd-channel-name a',
-        '.ytd-channel-name a',
-        '[href^="/channel/"]',
-        '[href^="/c/"]',
-        
-        // Additional fallback selectors
-        '.channel-title',
-        '.ytd-channel-name',
-        'a[href*="/channel/"]',
-        
-        // Fallback selectors
-        'a[href*="/channel/"]',
-        'a[href*="/user/"]',
-        '.yt-simple-endpoint.style-scope.ytd-channel-name',
-        
-        // More aggressive selectors
-        'a[title]',
-        '.yt-simple-endpoint',
-        'a[href*="/@"]'
+        'ytd-channel-name a.yt-formatted-string',  // Main channel name in video cards
+        '#channel-name a.yt-formatted-string',     // Channel name in video details
+        'a.ytd-channel-name',                      // Alternative channel name format
+        'a[href^="/channel/"]',                    // Channel links
+        'a[href^="/c/"]',                          // Custom channel URLs
+        'a[href^="/@"]'                           // Handle-based channel URLs
     ];
 
-    // Normalization function
-    const normalizeChannelName = (name) => {
-        return name
-            .trim()
-            .toLowerCase()
-            .replace(/[^\w\s]/gi, '')
-            .replace(/\s+/g, ' ');
-    };
-
-    // Try multiple extraction strategies
+    // Try each selector in order of preference
     for (const selector of channelSelectors) {
         const channelLink = videoElem.querySelector(selector);
         if (channelLink) {
-            const channelName = normalizeChannelName(
-                channelLink.textContent.trim() || 
-                channelLink.getAttribute('title') || 
-                channelLink.getAttribute('aria-label') || 
+            // Get channel name from the most reliable source
+            const channelName = (
+                channelLink.getAttribute('aria-label') ||  // Try aria-label first
+                channelLink.textContent ||                 // Then visible text
                 ''
-            );
-            
-            const channelUrl = channelLink.href || 
-                              channelLink.getAttribute('href') || 
-                              '';
-            
-            // More flexible validation
+            ).replace('Go to channel ', '')               // Clean up aria-label prefix
+             .replace(' - Channel', '')                   // Clean up channel suffix
+             .trim();                                     // Remove extra spaces
+
             if (channelName && channelName.length > 0 && channelName.length < 100) {
-                // console.log(`[yt-channels] Extracted channel: ${channelName} (${channelUrl})`);
-                return { channelName, channelUrl };
+                console.log(`[yt-channels] Successfully extracted channel name: "${channelName}" using selector: ${selector}`);
+                return {
+                    channelName,
+                    channelUrl: channelLink.href || channelLink.getAttribute('href') || ''
+                };
             }
         }
     }
     
-    // Fallback logging with more context
-    // console.log('[yt-channels] Could not extract channel info from video element', {
-    //     outerHTML: videoElem.outerHTML,
-    //     textContent: videoElem.textContent
-    // });
-    
+    console.warn('[yt-channels] Could not extract channel info from video element');
     return {
         channelName: 'Unknown Channel',
         channelUrl: ''
@@ -470,6 +441,70 @@ function isSubscribedChannel(videoElem) {
     );
 }
 
+function addListIcons(videoCard, channelName) {
+    const channelElement = videoCard.querySelector('#channel-name, #text > a, .ytd-channel-name a');
+    if (!channelElement || channelElement.querySelector('.whitelist-icon')) return;
+
+    // Add whitelist (green tick) icon
+    const whitelistIcon = document.createElement('span');
+    whitelistIcon.className = 'whitelist-icon';
+    whitelistIcon.textContent = '✅';
+    whitelistIcon.title = 'Add to whitelist';
+
+    whitelistIcon.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        chrome.storage.local.get('yt-channels-whitelist', (data) => {
+            const whitelist = data['yt-channels-whitelist'] || [];
+            if (!whitelist.includes(channelName)) {
+                whitelist.push(channelName);
+                chrome.storage.local.set({ 'yt-channels-whitelist': whitelist }, () => {
+                    WHITELIST = whitelist;
+                    // Show the video
+                    videoCard.style.display = '';
+                    videoCard.style.visibility = 'visible';
+                    videoCard.removeAttribute('data-yt-channels-hidden');
+                    // Remove both icons
+                    whitelistIcon.remove();
+                    const blacklistIcon = videoCard.querySelector('.blacklist-icon');
+                    if (blacklistIcon) blacklistIcon.remove();
+                    updateExtensionStatusIndicator();
+                });
+            }
+        });
+    });
+
+    // Add blacklist (cross) icon
+    const blacklistIcon = document.createElement('span');
+    blacklistIcon.className = 'blacklist-icon';
+    blacklistIcon.textContent = '❌';
+    blacklistIcon.title = 'Add to blacklist';
+
+    blacklistIcon.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        chrome.storage.local.get('yt-channels-blacklist', (data) => {
+            const blacklist = data['yt-channels-blacklist'] || [];
+            if (!blacklist.includes(channelName)) {
+                blacklist.push(channelName);
+                chrome.storage.local.set({ 'yt-channels-blacklist': blacklist }, () => {
+                    BLACKLIST = blacklist;
+                    videoCard.style.display = 'none';
+                    videoCard.style.visibility = 'hidden';
+                    videoCard.setAttribute('data-yt-channels-hidden', 'true');
+                    updateExtensionStatusIndicator();
+                });
+            }
+        });
+    });
+
+    // Add icons in order: tick first, then cross
+    channelElement.insertBefore(blacklistIcon, channelElement.firstChild);
+    channelElement.insertBefore(whitelistIcon, channelElement.firstChild);
+}
+
 function filterVideosByWhitelist() {
     // Ensure status indicator is created
     const existingIndicator = document.getElementById('yt-channels-status-indicator');
@@ -477,36 +512,28 @@ function filterVideosByWhitelist() {
         createExtensionStatusIndicator();
     }
 
-    console.log('[yt-channels] filterVideosByWhitelist called: ', WHITELIST);
     // Only filter on specific YouTube pages
     const allowedPaths = [
         '/',
         '/feed/trending',
-        '/feed/recommended'
+        '/feed/recommended',
+        '/results'  // Add search results page
     ];
 
     const currentPath = window.location.pathname;
-    console.log('[yt-channels] currentPath: ', currentPath);
     const isAllowedPage = allowedPaths.some(path => currentPath === path);
-    console.log('[yt-channels] isAllowedPage: ', isAllowedPage)
 
     // If not on an allowed page, return all videos
     if (!isAllowedPage) {
         return getVideoElements();
     }
 
-    console.log('[yt-channels] whitelist: ', WHITELIST);
     const videos = getVideoElements();
     const filterStats = {
         totalVideos: videos.length,
         whitelistedVideos: 0,
-        removedVideos: 0,
-        extractionFailures: 0
+        removedVideos: 0
     };
-
-    // Collect non-whitelisted videos for random selection
-    const nonWhitelistedVideos = [];
-    const processedVideos = [];
 
     // Get random percentage from storage
     chrome.storage.local.get('yt-channels-non-whitelist-percentage', (data) => {
@@ -514,90 +541,57 @@ function filterVideosByWhitelist() {
 
         videos.forEach(video => {
             try {
-                // Check if video is in breaking news section
-                const isInBreakingNews = video.closest('[role="region"][aria-label*="Breaking news"]') !== null;
-                
-                if (isInBreakingNews) {
-                    // Keep breaking news videos visible
-                    video.style.display = '';
-                    video.style.visibility = 'visible';
-                    video.removeAttribute('data-yt-channels-hidden');
-                    filterStats.whitelistedVideos++;
-                    processedVideos.push(video);
-                    return;
-                }
-
                 const channelInfo = extractChannelInfo(video);
-                console.log(`[yt-channels] Extracted channel: ${channelInfo.channelName}`);
+                const channelName = channelInfo.channelName;
+                const channelNameLower = channelName.toLowerCase();
 
-                const isWhitelisted = WHITELIST.some(whitelistItem => 
-                    channelInfo.channelName.toLowerCase().includes(whitelistItem.toLowerCase())
-                );
-
-                if (isWhitelisted) {
-                    // Keep whitelisted videos visible
+                // Check whitelist first
+                if (WHITELIST.some(name => name.toLowerCase() === channelNameLower)) {
+                    // Show whitelisted videos
                     video.style.display = '';
                     video.style.visibility = 'visible';
                     video.removeAttribute('data-yt-channels-hidden');
                     video.removeAttribute('data-yt-channels-random');
                     filterStats.whitelistedVideos++;
-                    processedVideos.push(video);
+                    return;
+                }
+
+                // Then check blacklist
+                if (BLACKLIST.some(name => name.toLowerCase() === channelNameLower)) {
+                    // Hide blacklisted videos
+                    video.style.display = 'none';
+                    video.style.visibility = 'hidden';
+                    video.setAttribute('data-yt-channels-hidden', 'true');
+                    filterStats.removedVideos++;
+                    return;
+                }
+
+                // For non-whitelisted, non-blacklisted videos, apply random logic
+                const shouldShow = Math.random() * 100 < randomPercentage;
+                if (shouldShow) {
+                    // Show video and add both icons
+                    video.style.display = '';
+                    video.style.visibility = 'visible';
+                    video.removeAttribute('data-yt-channels-hidden');
+                    video.setAttribute('data-yt-channels-random', 'true');
+                    addListIcons(video, channelName);
+                    filterStats.whitelistedVideos++; // Count as shown for stats
                 } else {
-                    // Add to non-whitelisted collection for random selection
-                    nonWhitelistedVideos.push(video);
+                    // Hide video
+                    video.style.display = 'none';
+                    video.style.visibility = 'hidden';
+                    video.setAttribute('data-yt-channels-hidden', 'true');
+                    video.removeAttribute('data-yt-channels-random');
+                    filterStats.removedVideos++;
                 }
             } catch (error) {
                 console.error('[yt-channels] Error processing video:', error);
-                filterStats.extractionFailures++;
             }
         });
-
-        // Handle random showing of non-whitelisted videos
-        if (randomPercentage > 0 && nonWhitelistedVideos.length > 0) {
-            const numToShow = Math.ceil(nonWhitelistedVideos.length * (randomPercentage / 100));
-            
-            // Shuffle array and take first n elements
-            const shuffled = nonWhitelistedVideos.sort(() => 0.5 - Math.random());
-            const selectedVideos = shuffled.slice(0, numToShow);
-            const hiddenVideos = shuffled.slice(numToShow);
-
-            // Show selected videos
-            selectedVideos.forEach(video => {
-                video.style.display = '';
-                video.style.visibility = 'visible';
-                video.removeAttribute('data-yt-channels-hidden');
-                video.setAttribute('data-yt-channels-random', 'true');
-                filterStats.whitelistedVideos++; // Count as whitelisted for stats
-                processedVideos.push(video);
-            });
-
-            // Hide remaining videos
-            hiddenVideos.forEach(video => {
-                video.style.display = 'none';
-                video.style.visibility = 'hidden';
-                video.setAttribute('data-yt-channels-hidden', 'true');
-                video.removeAttribute('data-yt-channels-random');
-                filterStats.removedVideos++;
-            });
-        } else {
-            // Hide all non-whitelisted videos if percentage is 0
-            nonWhitelistedVideos.forEach(video => {
-                video.style.display = 'none';
-                video.style.visibility = 'hidden';
-                video.setAttribute('data-yt-channels-hidden', 'true');
-                video.removeAttribute('data-yt-channels-random');
-                filterStats.removedVideos++;
-            });
-        }
-
-        // Optional: Log filtering statistics
-        console.log('[yt-channels] Filtering Results:', filterStats);
 
         // Update status indicator
         updateExtensionStatusIndicator();
     });
-
-    return processedVideos;
 }
 
 /**
@@ -947,6 +941,15 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
     }
 });
 
+// Listen for messages from background script
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (request.action === 'updateRandomPercentage') {
+        NON_WHITELIST_PERCENTAGE = request.percentage;
+        filterVideosByWhitelist(); // Re-filter videos with new percentage
+        updateExtensionStatusIndicator();
+    }
+});
+
 // Add blacklist icon style
 const style = document.createElement('style');
 style.textContent = `
@@ -955,46 +958,18 @@ style.textContent = `
         margin-right: 4px;
         opacity: 0.7;
         transition: opacity 0.2s;
+        color: #cc0000;
+        font-size: 12px !important;
+        vertical-align: middle;
+        position: relative;
+        top: -1px;
     }
     .blacklist-icon:hover {
         opacity: 1;
+        transform: scale(1.1);
     }
 `;
 document.head.appendChild(style);
-
-/**
- * Add blacklist icon to a video card
- * @param {HTMLElement} videoCard 
- * @param {string} channelName 
- */
-function addBlacklistIcon(videoCard, channelName) {
-    const channelElement = videoCard.querySelector('#channel-name, #text > a');
-    if (!channelElement || channelElement.querySelector('.blacklist-icon')) return;
-
-    const icon = document.createElement('span');
-    icon.className = 'blacklist-icon';
-    icon.textContent = '❌';
-    icon.title = 'Add to blacklist';
-    icon.style.fontSize = '12px';
-
-    icon.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        chrome.storage.local.get('yt-channels-blacklist', (data) => {
-            const blacklist = data['yt-channels-blacklist'] || [];
-            if (!blacklist.includes(channelName)) {
-                blacklist.push(channelName);
-                chrome.storage.local.set({ 'yt-channels-blacklist': blacklist }, () => {
-                    BLACKLIST = blacklist;
-                    videoCard.style.display = 'none';
-                });
-            }
-        });
-    });
-
-    channelElement.insertBefore(icon, channelElement.firstChild);
-}
 
 /**
  * Check if a video should be hidden based on channel and settings
@@ -1023,7 +998,7 @@ function shouldHideVideo(videoCard) {
 
     // If not in whitelist, add blacklist icon
     if (!WHITELIST.includes(channelName)) {
-        addBlacklistIcon(videoCard, channelName);
+        addListIcons(videoCard, channelName);
 
         // Apply random showing based on percentage
         if (NON_WHITELIST_PERCENTAGE > 0) {

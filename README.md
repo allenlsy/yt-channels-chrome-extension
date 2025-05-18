@@ -32,21 +32,29 @@ YouTube Recommendation Cleaner empowers you to:
 - 🔒 Password-protected whitelist management
 - 📊 Status indicator showing hidden videos and whitelisted channels
 - 🎥 Optional filtering of shorts and sponsored content
+- 💡 Smart onboarding with automatic subscription import suggestion
 
 ## Installation
+
+[Installation instructions here]
+
 ## Technical Improvements
 
 - Switched from sync storage to local storage for increased capacity
 - Enhanced channel extraction mechanism
 - Improved error handling and logging
+- Added user-friendly empty whitelist guidance
+- Enhanced status indicator with interactive elements
 
 ## Development Roadmap
 
-### Version 0.4.0
+### Version 0.5.0
 - [x] Switch to local storage
 - [x] Improve whitelist management
 - [x] Add floating status indicator
 - [x] Enhance channel extraction
+- [x] Add smart empty whitelist guidance
+- [x] Improve user onboarding experience
 
 ### Upcoming Features
 - [ ] Export/Import whitelist

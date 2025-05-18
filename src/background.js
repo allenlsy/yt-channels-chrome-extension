@@ -12,7 +12,9 @@ chrome.runtime.onInstalled.addListener((details) => {
             'yt-channels-whitelist': [],
             'yt-channels-hide-shorts': false,
             'yt-channels-hide-sponsored': true,
-            'yt-channels-password-hash': null
+            'yt-channels-password-hash': null,
+            'yt-channels-is-authenticated': false,
+            'yt-channels-non-whitelist-percentage': 0
         });
     } else {
         // For both 'update' and 'reload' cases
@@ -25,7 +27,9 @@ chrome.runtime.onInstalled.addListener((details) => {
                 'yt-channels-whitelist': currentData['yt-channels-whitelist'] || [],
                 'yt-channels-hide-shorts': currentData['yt-channels-hide-shorts'] || false,
                 'yt-channels-hide-sponsored': currentData['yt-channels-hide-sponsored'] !== false,
-                'yt-channels-password-hash': currentData['yt-channels-password-hash'] || null
+                'yt-channels-password-hash': currentData['yt-channels-password-hash'] || null,
+                'yt-channels-is-authenticated': currentData['yt-channels-is-authenticated'] || false,
+                'yt-channels-non-whitelist-percentage': currentData['yt-channels-non-whitelist-percentage'] || 0
             };
 
             console.log('[yt-channels] Settings to be preserved:', defaultSettings);
@@ -68,9 +72,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             chrome.storage.local.get('yt-channels-password-hash', async (data) => {
                 const storedHash = data['yt-channels-password-hash'];
                 const inputHash = await hashPassword(request.password);
-                sendResponse({ 
-                    isValid: inputHash === storedHash 
-                });
+                const isValid = inputHash === storedHash;
+                
+                if (isValid) {
+                    // Set authentication state
+                    chrome.storage.local.set({ 'yt-channels-is-authenticated': true });
+                }
+                
+                sendResponse({ isValid });
             });
             return true;
 
@@ -78,23 +87,111 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             (async () => {
                 const hashedPassword = await hashPassword(request.password);
                 chrome.storage.local.set({ 
-                    'yt-channels-password-hash': hashedPassword 
+                    'yt-channels-password-hash': hashedPassword,
+                    'yt-channels-is-authenticated': true
                 }, () => {
                     sendResponse({ success: true });
                 });
             })();
             return true;
 
+        case 'logout':
+            chrome.storage.local.set({ 'yt-channels-is-authenticated': false }, () => {
+                sendResponse({ success: true });
+            });
+            return true;
+
+        case 'checkAuth':
+            chrome.storage.local.get('yt-channels-is-authenticated', (data) => {
+                sendResponse({ isAuthenticated: data['yt-channels-is-authenticated'] || false });
+            });
+            return true;
+
+        case 'setRandomPercentage':
+        case 'setHideShorts':
+        case 'setHideSponsored':
+        case 'setHidePlayables':
+        case 'updateAdvancedSettings':
+            // Require authentication for all advanced settings
+            chrome.storage.local.get('yt-channels-is-authenticated', (data) => {
+                if (data['yt-channels-is-authenticated']) {
+                    let settingsToUpdate = {};
+                    
+                    switch (request.action) {
+                        case 'setRandomPercentage':
+                            settingsToUpdate = {
+                                'yt-channels-non-whitelist-percentage': request.percentage
+                            };
+                            // Notify all tabs about the percentage change
+                            chrome.tabs.query({}, (tabs) => {
+                                tabs.forEach(tab => {
+                                    if (tab.url.includes('youtube.com')) {
+                                        chrome.tabs.sendMessage(tab.id, {
+                                            action: 'updateRandomPercentage',
+                                            percentage: request.percentage
+                                        });
+                                    }
+                                });
+                            });
+                            break;
+                        case 'setHideShorts':
+                            settingsToUpdate = {
+                                'yt-channels-hide-shorts': request.value
+                            };
+                            break;
+                        case 'setHideSponsored':
+                            settingsToUpdate = {
+                                'yt-channels-hide-sponsored': request.value
+                            };
+                            break;
+                        case 'setHidePlayables':
+                            settingsToUpdate = {
+                                'yt-channels-hide-playables': request.value
+                            };
+                            break;
+                        case 'updateAdvancedSettings':
+                            // For bulk settings updates
+                            settingsToUpdate = {
+                                'yt-channels-hide-shorts': request.settings.hideShorts,
+                                'yt-channels-hide-sponsored': request.settings.hideSponsored,
+                                'yt-channels-hide-playables': request.settings.hidePlayables,
+                                'yt-channels-non-whitelist-percentage': request.settings.randomPercentage
+                            };
+                            break;
+                    }
+
+                    chrome.storage.local.set(settingsToUpdate, () => {
+                        sendResponse({ success: true });
+                    });
+                } else {
+                    sendResponse({ 
+                        success: false, 
+                        error: 'Authentication required to change advanced settings' 
+                    });
+                }
+            });
+            return true;
+
         case 'getSettings':
             chrome.storage.local.get([
                 'yt-channels-hide-shorts', 
-                'yt-channels-hide-sponsored'
+                'yt-channels-hide-sponsored',
+                'yt-channels-hide-playables',
+                'yt-channels-is-authenticated',
+                'yt-channels-non-whitelist-percentage'
             ], (data) => {
                 sendResponse({
                     hideShorts: data['yt-channels-hide-shorts'] || false,
-                    hideSponsored: data['yt-channels-hide-sponsored'] !== false
+                    hideSponsored: data['yt-channels-hide-sponsored'] !== false,
+                    hidePlayables: data['yt-channels-hide-playables'] || false,
+                    isAuthenticated: data['yt-channels-is-authenticated'] || false,
+                    randomPercentage: data['yt-channels-non-whitelist-percentage'] || 0
                 });
             });
+            return true;
+
+        case 'openOptionsPage':
+            chrome.runtime.openOptionsPage();
             return true;
     }
 });

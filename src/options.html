@@ -3,15 +3,194 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>yt-channels Options</title>
+    <title>YouTube Channels Filter Options</title>
     <link rel="stylesheet" href="options.css">
+    <style>
+        body {
+            width: 800px;
+            margin: 20px auto;
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+        }
+        .section {
+            margin-bottom: 20px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .section h2 {
+            margin-top: 0;
+            color: #333;
+        }
+        .whitelist-controls {
+            margin: 10px 0;
+        }
+        button {
+            margin: 5px;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button.secondary {
+            background-color: #666;
+        }
+        button.secondary:hover {
+            background-color: #555;
+        }
+        .channel-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .channel-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            border-bottom: 1px solid #eee;
+            position: relative;
+        }
+        .channel-item:last-child {
+            border-bottom: none;
+        }
+        .channel-item:hover {
+            background-color: #f5f5f5;
+        }
+        .channel-name {
+            flex-grow: 1;
+            margin-right: 20px;
+            font-size: 14px;
+        }
+        .remove-btn {
+            color: #ff4444;
+            cursor: pointer;
+            padding: 2px 6px;
+            border: none;
+            background: none;
+            font-size: 16px;
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        .remove-btn:hover {
+            opacity: 1;
+            color: #ff0000;
+        }
+        .export-import-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        #importFile {
+            display: none;
+        }
+        .status-message {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .status-message.success {
+            background-color: #dff0d8;
+            color: #3c763d;
+            border: 1px solid #d6e9c6;
+        }
+        .status-message.error {
+            background-color: #f2dede;
+            color: #a94442;
+            border: 1px solid #ebccd1;
+        }
+        .settings-group {
+            margin: 10px 0;
+        }
+        .settings-group label {
+            display: block;
+            margin: 5px 0;
+        }
+        .auth-section {
+            text-align: center;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .auth-section input {
+            padding: 8px;
+            margin: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .auth-section button {
+            margin: 10px;
+        }
+        #advancedSettings {
+            display: none;
+        }
+        .lock-icon {
+            font-size: 48px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        #whitelist-section,
+        #blacklist-section,
+        #advanced-settings {
+            display: none;
+        }
+        .password-section {
+            text-align: center;
+            padding: 40px 20px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .password-section input {
+            width: 300px;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .password-section button {
+            width: 300px;
+            padding: 12px;
+            margin: 10px 0;
+            font-size: 16px;
+        }
+        .lock-icon {
+            font-size: 64px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .password-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .password-section p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+    </style>
 </head>
 <body>
     <div class="container">
         <h1>yt-channels Extension Settings</h1>
-        
-        <section id="password-section">
-            <h2>Password Protection</h2>
+
+        <!-- Password Section -->
+        <div class="password-section" id="password-section">
+            <div class="lock-icon">🔒</div>
+            <h2>Settings Protection</h2>
+            <p>Please enter password to access settings</p>
             <div id="password-setup">
                 <input type="password" id="new-password" placeholder="Set new password">
                 <input type="password" id="confirm-password" placeholder="Confirm password">
@@ -19,31 +198,81 @@
             </div>
             <div id="password-prompt" style="display:none;">
                 <input type="password" id="current-password" placeholder="Enter password">
-                <button id="unlock-btn">Unlock</button>
+                <button id="unlock-btn">Unlock Settings</button>
             </div>
-        </section>
+            <div id="auth-message" class="status-message" style="display:none;"></div>
+        </div>
 
-        <section id="whitelist-section" style="display:none;">
-            <h2>Channel Whitelist</h2>
-            <div class="add-channel">
-                <input type="text" id="channel-input" placeholder="Enter YouTube channel name">
-                <button id="add-channel-btn">Add Channel</button>
-                <button id="remove-all-channels-btn">Remove All Channels</button>
-            </div>
-            <ul id="whitelist-container"></ul>
-        </section>
+        <!-- Settings Sections (Hidden by default) -->
+        <div id="settings-container" style="display:none;">
+            <!-- Whitelist Section -->
+            <section id="whitelist-section">
+                <h2>Channel Whitelist</h2>
+                <div class="add-channel">
+                    <input type="text" id="channel-input" placeholder="Enter YouTube channel name">
+                    <button id="add-channel-btn">Add Channel</button>
+                    <button id="remove-all-channels-btn">Remove All Channels</button>
+                </div>
+                <div class="whitelist-actions">
+                    <button id="export-whitelist-btn" class="action-btn">
+                        <span class="icon">📥</span> Export Whitelist
+                    </button>
+                    <div class="import-container">
+                        <input type="file" id="import-whitelist-input" accept=".json" style="display: none;">
+                        <button id="import-whitelist-btn" class="action-btn">
+                            <span class="icon">📤</span> Import Whitelist
+                        </button>
+                    </div>
+                </div>
+                <ul id="whitelist-container"></ul>
+            </section>
 
-        <section id="advanced-settings">
-            <h2>Advanced Settings</h2>
-            <div class="toggle-setting">
-                <label for="hide-shorts">Hide YouTube Shorts</label>
-                <input type="checkbox" id="hide-shorts">
-            </div>
-            <div class="toggle-setting">
-                <label for="hide-sponsored">Hide Sponsored Videos</label>
-                <input type="checkbox" id="hide-sponsored" checked>
-            </div>
-        </section>
+            <!-- Blacklist Section -->
+            <section id="blacklist-section">
+                <h2>Channel Blacklist</h2>
+                <div class="add-channel">
+                    <input type="text" id="blacklist-channel-input" placeholder="Enter YouTube channel name">
+                    <button id="add-blacklist-channel-btn">Add Channel</button>
+                    <button id="remove-all-blacklist-channels-btn">Remove All Channels</button>
+                </div>
+                <div class="blacklist-actions">
+                    <button id="export-blacklist-btn" class="action-btn">
+                        <span class="icon">📥</span> Export Blacklist
+                    </button>
+                    <div class="import-container">
+                        <input type="file" id="import-blacklist-input" accept=".json" style="display: none;">
+                        <button id="import-blacklist-btn" class="action-btn">
+                            <span class="icon">📤</span> Import Blacklist
+                        </button>
+                    </div>
+                </div>
+                <ul id="blacklist-container"></ul>
+            </section>
+
+            <!-- Advanced Settings -->
+            <section id="advanced-settings">
+                <h2>Advanced Settings</h2>
+                <div class="toggle-setting">
+                    <label for="hide-shorts">Hide YouTube Shorts</label>
+                    <input type="checkbox" id="hide-shorts">
+                </div>
+                <div class="toggle-setting">
+                    <label for="hide-sponsored">Hide Sponsored Videos</label>
+                    <input type="checkbox" id="hide-sponsored" checked>
+                </div>
+                <div class="toggle-setting">
+                    <label for="hide-playables">Hide YouTube Games</label>
+                    <input type="checkbox" id="hide-playables">
+                    <div class="setting-description">Hides YouTube Playables (mini-games) from your feed</div>
+                </div>
+                <div class="range-setting">
+                    <label for="non-whitelist-percentage">Show Random Non-whitelisted Videos</label>
+                    <input type="range" id="non-whitelist-percentage" min="0" max="100" value="0">
+                    <span id="percentage-display">0%</span>
+                    <div class="setting-description">Percentage of non-whitelisted videos to show randomly</div>
+                </div>
+            </section>
+        </div>
 
         <div class="status-message" id="status-message"></div>
     </div>

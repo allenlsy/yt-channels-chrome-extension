@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Icon Generator</title>
+</head>
+<body>
+    <canvas id="icon16" width="16" height="16"></canvas>
+    <canvas id="icon48" width="48" height="48"></canvas>
+    <canvas id="icon128" width="128" height="128"></canvas>
+    <script>
+        function drawIcon(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext('2d');
+            const size = canvas.width;
+            
+            // Background
+            ctx.fillStyle = '#FF0000';
+            ctx.fillRect(0, 0, size, size);
+            
+            // White play button shape
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(size * 0.3, size * 0.2);
+            ctx.lineTo(size * 0.3, size * 0.8);
+            ctx.lineTo(size * 0.8, size * 0.5);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Filter line
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = size * 0.1;
+            ctx.beginPath();
+            ctx.moveTo(size * 0.1, size * 0.9);
+            ctx.lineTo(size * 0.9, size * 0.1);
+            ctx.stroke();
+            
+            // Export
+            const link = document.createElement('a');
+            link.download = `${canvasId}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+        
+        // Generate all icons
+        ['icon16', 'icon48', 'icon128'].forEach(drawIcon);
+    </script>
+</body>
+</html> 
