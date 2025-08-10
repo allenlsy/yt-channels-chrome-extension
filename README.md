@@ -84,3 +84,238 @@ This extension:
 - Doesn't collect any personal data
 - Doesn't track your browsing history
 - Doesn't require any account registration
+
+## Development
+
+### Prerequisites
+
+- Node.js (v14 or higher)
+- npm or yarn
+- Google Chrome browser
+
+### Installation
+
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd yt-channels
+```
+
+2. Install dependencies:
+```bash
+npm install
+```
+
+### Development Workflow
+
+#### Available Scripts
+
+```bash
+# Development
+npm run dev          # Build for development
+npm run watch        # Watch mode with auto-rebuild
+npm run serve        # Start development server
+
+# Production
+npm run build        # Build for production
+npm run build:prod   # Build and package for production
+npm run package      # Create distribution package
+
+# Quality Assurance
+npm run lint         # Run ESLint
+npm run lint:fix     # Fix ESLint issues automatically
+npm run test         # Run tests
+npm run validate     # Validate build output
+
+# Utilities
+npm run clean        # Clean build artifacts
+npm run copy-files   # Copy source files to dist
+```
+
+#### Development Mode
+
+1. Start watch mode:
+```bash
+npm run watch
+```
+
+2. Load the extension in Chrome:
+   - Open Chrome and go to `chrome://extensions/`
+   - Enable "Developer mode"
+   - Click "Load unpacked" and select the `dist/` folder
+   - The extension will auto-reload when you make changes
+
+#### Production Build
+
+1. Create a production build:
+```bash
+npm run build:prod
+```
+
+2. The packaged extension will be in the `packages/` directory
+
+### Project Structure
+
+```
+yt-channels/
+├── src/                          # Source code
+│   ├── background.js             # Background script
+│   ├── content.js                # Content script
+│   ├── options.js                # Options page entry point
+│   ├── options.html              # Options page HTML
+│   ├── options.css               # Options page styles
+│   └── options/                  # Modular options page components
+│       ├── auth.js               # Authentication management
+│       ├── channelManager.js     # Channel list management
+│       ├── config.js             # Configuration constants
+│       ├── settings.js           # Settings management
+│       ├── utils.js              # Utility functions
+│       └── README.md             # Options module documentation
+├── assets/                       # Static assets
+│   └── icons/                    # Extension icons
+├── scripts/                      # Build and development scripts
+│   ├── build.js                  # Main build script
+│   ├── validate-build.js         # Build validation
+│   └── watch.js                  # Development watch script
+├── dist/                         # Built extension (generated)
+├── packages/                     # Packaged extensions (generated)
+├── manifest.json                 # Extension manifest
+├── package.json                  # Node.js dependencies and scripts
+├── .eslintrc.js                  # ESLint configuration
+├── .gitignore                    # Git ignore rules
+└── README.md                     # This file
+```
+
+### Architecture
+
+#### Options Page Refactoring
+
+The options page has been refactored into a modular architecture:
+
+- **`config.js`**: Centralized configuration and constants
+- **`utils.js`**: Common utility functions for DOM manipulation, storage, etc.
+- **`auth.js`**: Password authentication and security
+- **`channelManager.js`**: Whitelist and blacklist management
+- **`settings.js`**: Advanced settings and preferences
+- **`options.js`**: Main entry point that orchestrates all modules
+
+This modular approach provides:
+- Better code organization and maintainability
+- Separation of concerns
+- Easier testing and debugging
+- Improved developer experience
+
+### Build System
+
+#### Build Process
+
+1. **Clean**: Remove previous build artifacts
+2. **Copy**: Copy source files to distribution directory
+3. **Validate**: Check manifest.json and file integrity
+4. **Package**: Create zip file for Chrome Web Store submission
+
+#### Build Configuration
+
+The build system is configured in `scripts/build.js` and includes:
+
+- File copying with exclusion patterns
+- Manifest validation
+- Build statistics and reporting
+- Automatic packaging for distribution
+
+#### Watch Mode
+
+Development watch mode (`npm run watch`) provides:
+
+- Automatic rebuilding on file changes
+- Debounced builds to prevent excessive rebuilding
+- Interactive commands (rebuild, help, quit)
+- Real-time feedback on build status
+
+### Code Quality
+
+#### ESLint Configuration
+
+The project uses ESLint with a comprehensive configuration:
+
+- ES2021 syntax support
+- Chrome extension globals
+- Consistent code style enforcement
+- Best practices for security and performance
+
+### Testing
+
+#### Manual Testing
+
+1. Load the extension in Chrome developer mode
+2. Test all features in the options page
+3. Verify content script functionality on YouTube
+4. Check background script behavior
+
+#### Automated Testing
+
+The project is set up for Jest testing:
+
+```bash
+npm run test
+```
+
+### Deployment
+
+#### Chrome Web Store
+
+1. Build the production package:
+```bash
+npm run build:prod
+```
+
+2. Upload the generated zip file from `packages/` to the Chrome Web Store Developer Dashboard
+
+#### Local Installation
+
+1. Build the extension:
+```bash
+npm run build
+```
+
+2. Load unpacked extension from the `dist/` folder in Chrome
+
+### Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Run linting and tests:
+   ```bash
+   npm run lint
+   npm run test
+   ```
+5. Build and validate:
+   ```bash
+   npm run build
+   npm run validate
+   ```
+6. Submit a pull request
+
+### Troubleshooting
+
+#### Common Issues
+
+**Build fails with permission errors:**
+- Ensure you have write permissions to the project directory
+- Try running with `sudo` on Unix systems (not recommended)
+
+**Extension doesn't load in Chrome:**
+- Check that `manifest.json` is valid
+- Verify all required files are in the `dist/` directory
+- Check Chrome's extension error console
+
+**Watch mode not detecting changes:**
+- Ensure file paths are correct
+- Check that the file system supports file watching
+- Try restarting the watch process
+
+**ESLint errors:**
+- Run `npm run lint:fix` to auto-fix issues
+- Check `.eslintrc.js` for configuration
+- Ensure all dependencies are installed

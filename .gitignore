@@ -2,10 +2,17 @@
 *.zip
 dist/
 build/
+packages/
+build-stats.json
+build-report.html
 
 # Node.js dependencies
 node_modules/
 package-lock.json
+yarn.lock
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # Python cache
 __pycache__/
@@ -14,11 +21,53 @@ __pycache__/
 
 # IDE and editor files
 .vscode/
+!.vscode/extensions.json
 .idea/
 *.swp
 *.swo
 .DS_Store
+*.sublime-project
+*.sublime-workspace
 
 # Temporary files
 *.log
-*.tmp 
+*.tmp
+*.bak
+*.backup
+*.old
+
+# Test coverage
+coverage/
+*.lcov
+.nyc_output
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Cache directories
+.cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+
+# Chrome extension specific
+*.crx
+*.pem
+key.pem
+manifest.json.bak
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+.AppleDouble
+.LSOverride
+Desktop.ini
+$RECYCLE.BIN/
+
+# Local configuration
+config.local.js
+config.local.json
