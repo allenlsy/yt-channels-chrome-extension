@@ -11,6 +11,61 @@ let NON_WHITELIST_PERCENTAGE = 0;
 let FILTER_SETTINGS_INITIALIZED = false;
 
 /**
+ * Check if the current page is a YouTube Shorts page
+ * @returns {boolean} True if on a YouTube Shorts page, false otherwise
+ */
+function isYouTubeShortsPage() {
+    // Check for various YouTube Shorts URL patterns
+    const currentPath = window.location.pathname;
+    const currentHref = window.location.href;
+    
+    // Common YouTube Shorts URL patterns
+    const shortsPatterns = [
+        '/shorts/',           // Standard shorts path
+        '/watch?v=',          // Video watch page (may contain shorts)
+        '/youtube.com/shorts/', // Direct shorts URL
+        '/youtu.be/'          // YouTube short video URLs
+    ];
+    
+    // More comprehensive check using regex patterns
+    const shortsRegexPatterns = [
+        /^\/shorts\/.*/,      // /shorts/ followed by anything
+        /^\/watch\?v=[^&]*&list=shorts/, // Shorts in playlist
+        /\/youtube\.com\/shorts\//,  // Direct YouTube shorts URLs
+        /\/youtu\.be\/.*/,    // YouTube short video URLs (youtu.be)
+        /^\/watch\?v=[^&]*&.*shorts/, // Shorts in query parameters
+        /\/shorts\/[A-Za-z0-9_-]{11}/, // YouTube Shorts video IDs (11 character IDs)
+    ];
+    
+    // Check if any of the patterns match in path or href
+    const isShortsPath = shortsPatterns.some(pattern =>
+        currentPath.includes(pattern) ||
+        currentHref.includes(pattern)
+    );
+    
+    const isShortsRegex = shortsRegexPatterns.some(pattern =>
+        pattern.test(currentPath) ||
+        pattern.test(currentHref)
+    );
+    
+    // Additional check for YouTube Shorts URLs using URL object
+    try {
+        const url = new URL(currentHref);
+        const isYouTubeShorts =
+            (url.hostname.includes('youtube.com') && url.pathname.startsWith('/shorts/')) ||
+            (url.hostname.includes('youtu.be') && url.pathname.startsWith('/shorts/'));
+        
+        if (isYouTubeShorts) {
+            return true;
+        }
+    } catch (e) {
+        // If URL parsing fails, continue with other checks
+    }
+    
+    return isShortsPath || isShortsRegex;
+}
+
+/**
  * Fetch settings from background script
  * @returns {Promise<void>}
  */
@@ -87,6 +142,11 @@ initializeVideoFiltering();
 
 // Add MutationObserver to handle dynamically loaded content
 function setupDynamicContentObserver() {
+    // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        return;
+    }
+
     const observer = new MutationObserver((mutations) => {
         const addedNodes = mutations.some(mutation => 
             Array.from(mutation.addedNodes).some(node => 
@@ -107,6 +167,7 @@ function setupDynamicContentObserver() {
     });
 }
 
+    
 // Initialize dynamic content observer
 setupDynamicContentObserver();
 
@@ -117,7 +178,14 @@ function setupContinuousVideoFiltering() {
     let lastVideoCount = 0;
     let filterInterval;
 
+        // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        console.log('[yt-channels] Shorts page detected, skipping filtering');
+        return;
+    }
+
     function performContinuousFiltering() {
+
         const videos = getVideoElements();
         
         // Only filter if new videos have been added
@@ -172,6 +240,11 @@ function setupContinuousVideoFiltering() {
 
 // Dedicated function to hide sponsored videos
 function hideSponsoredVideos() {
+    // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        return;
+    }
+
     // Find all rich item renderers
     const richItemRenderers = document.querySelectorAll('.ytd-rich-item-renderer');
     
@@ -208,13 +281,38 @@ function setupSponsoredVideoHiding() {
 }
 
 function removeYouTubeShorts() {
-    // Comprehensive selectors for YouTube Shorts
+    // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        console.log('[yt-channels] Shorts page detected, skipping initialization');
+        return;
+    }
+
+    // Only hide shorts on specific pages, not on shorts pages themselves
+    const currentPath = window.location.pathname;
+    const isOnShortsPage = isYouTubeShortsPage();
+    
+    // Don't hide shorts if user is on a shorts page
+    if (isOnShortsPage) {
+        console.log("[yt-channels] Shorts page detected, skipping removal");
+        return;
+    }
+    
+    // Only hide shorts on home page and feed pages
+    const allowedPages = ['/', '/feed/subscriptions', '/feed/trending', '/feed/recommended'];
+    const isOnAllowedPage = allowedPages.includes(currentPath);
+    
+    if (!isOnAllowedPage) {
+        return;
+    }
+    
+    // Specific selectors for YouTube Shorts sections/shelves only
+    // Avoid generic selectors that might affect individual video players
     const shortsSelectors = [
         'ytd-rich-shelf-renderer[is-shorts]',  // Shorts shelf on homepage
         'ytd-reel-shelf-renderer',             // Reel/Shorts renderer
-        '[is-shorts]',                         // Generic Shorts attribute
         '#shorts-container',                   // Specific Shorts container
-        'ytd-video-renderer[is-shorts]'        // Individual Shorts video renderer
+        'ytd-rich-section-renderer:has([aria-label*="Shorts"])', // Shorts sections
+        'div[aria-label*="Shorts"]'           // Shorts labeled sections
     ];
 
     let removedShortsCount = 0;
@@ -242,11 +340,51 @@ function removeYouTubeShorts() {
 
 // Set up periodic Shorts removal
 function setupShortsRemoval() {
-    // Remove Shorts immediately on page load
-    removeYouTubeShorts();
-
-    // Periodically check and remove Shorts every 3 seconds
-    setInterval(removeYouTubeShorts, 3000);
+    if (!HIDE_SHORTS) return;
+    
+    let shortsInterval = null;
+    
+    // Function to start/stop shorts removal based on current page
+    function manageShortsRemoval() {
+        const currentPath = window.location.pathname;
+        const isOnShortsPage = isYouTubeShortsPage();
+        const allowedPages = ['/', '/feed/subscriptions', '/feed/trending', '/feed/recommended'];
+        const isOnAllowedPage = allowedPages.includes(currentPath);
+        
+        // Stop interval if on shorts page or not on allowed page
+        if (isOnShortsPage || !isOnAllowedPage) {
+            if (shortsInterval) {
+                clearInterval(shortsInterval);
+                shortsInterval = null;
+            }
+            return;
+        }
+        
+        // Start interval if not already running and on allowed page
+        if (!shortsInterval && isOnAllowedPage) {
+            removeYouTubeShorts(); // Run immediately
+            shortsInterval = setInterval(removeYouTubeShorts, 3000);
+        }
+    }
+    
+    // Initial setup
+    manageShortsRemoval();
+    
+    // Listen for page navigation changes
+    let lastPath = window.location.pathname;
+    const navigationObserver = new MutationObserver(() => {
+        const currentPath = window.location.pathname;
+        if (currentPath !== lastPath) {
+            lastPath = currentPath;
+            // Re-evaluate shorts removal after navigation
+            setTimeout(manageShortsRemoval, 500);
+        }
+    });
+    
+    navigationObserver.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
 }
 
 /**
@@ -254,6 +392,11 @@ function setupShortsRemoval() {
  */
 function hideYouTubePlayables() {
     if (!HIDE_PLAYABLES) return;
+
+    // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        return;
+    }
 
     const playableSelectors = [
         'ytd-rich-shelf-renderer[is-playable]',  // Playable shelf
@@ -442,6 +585,11 @@ function isSubscribedChannel(videoElem) {
 }
 
 function addListIcons(videoCard, channelName) {
+    // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        return;
+    }
+
     const channelElement = videoCard.querySelector('#channel-name, #text > a, .ytd-channel-name a');
     if (!channelElement || channelElement.querySelector('.whitelist-icon')) return;
 
@@ -506,6 +654,11 @@ function addListIcons(videoCard, channelName) {
 }
 
 function filterVideosByWhitelist() {
+    // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        return getVideoElements();
+    }
+
     // Ensure status indicator is created
     const existingIndicator = document.getElementById('yt-channels-status-indicator');
     if (!existingIndicator) {
@@ -605,6 +758,11 @@ function filterVideosByWhitelist() {
  */
 // Example: Log all channels found on the page
 function logAllChannels() {
+    // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        return [];
+    }
+
     const videos = getVideoElements();
     const channels = [];
 
@@ -728,6 +886,12 @@ function initializeExtension() {
         return;
     }
     
+    // Don't initialize on shorts pages
+    if (isYouTubeShortsPage()) {
+        console.log('[yt-channels] On shorts page, skipping initialization');
+        return;
+    }
+    
     // Ensure page is fully loaded
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
@@ -745,6 +909,11 @@ function initializeExtension() {
 // Throttle filtering to avoid excessive calls
 let filterTimeout = null;
 function scheduleFiltering() {
+    // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        return;
+    }
+
     if (filterTimeout) clearTimeout(filterTimeout);
     filterTimeout = setTimeout(() => {
         filterVideosByWhitelist();
@@ -753,6 +922,11 @@ function scheduleFiltering() {
 
 // Set up MutationObserver for infinite scroll
 function setupInfiniteScrollObserver() {
+    // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        return;
+    }
+
     // Multiple potential target nodes for different YouTube layouts
     const targetSelectors = [
         '#contents.ytd-section-list-renderer',
@@ -820,6 +994,11 @@ initializeExtension();
 
 // Create floating extension status indicator
 function createExtensionStatusIndicator() {
+    // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        return;
+    }
+
     // Remove any existing indicator
     const existingIndicator = document.getElementById('yt-channels-status-indicator');
     if (existingIndicator) {
@@ -906,8 +1085,8 @@ function updateExtensionStatusIndicator() {
     const indicator = document.getElementById('yt-channels-status-indicator');
     if (!indicator) return;
 
-    // Hide indicator on search pages and video watch pages
-    if (window.location.pathname === '/results' || window.location.pathname === '/watch') {
+    // Hide indicator on search pages, video watch pages, and shorts pages
+    if (window.location.pathname === '/results' || window.location.pathname === '/watch' || isYouTubeShortsPage()) {
         indicator.style.display = 'none';
         return;
     }
@@ -1028,6 +1207,11 @@ document.head.appendChild(style);
  * @returns {boolean}
  */
 function shouldHideVideo(videoCard) {
+    // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        return false;
+    }
+
     const channelElement = videoCard.querySelector('#channel-name, #text > a');
     if (!channelElement) return false;
 
