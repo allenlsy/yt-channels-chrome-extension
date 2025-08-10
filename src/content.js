@@ -66,6 +66,21 @@ function isYouTubeShortsPage() {
 }
 
 /**
+ * Update body attribute to indicate if we're on a Shorts page
+ * This allows CSS to conditionally apply styles
+ */
+function updateShortsPageAttribute() {
+    const isShorts = isYouTubeShortsPage();
+    if (isShorts) {
+        document.body.setAttribute('data-yt-shorts-page', 'true');
+        console.log('[yt-channels] Set data-yt-shorts-page attribute - CSS hiding disabled');
+    } else {
+        document.body.removeAttribute('data-yt-shorts-page');
+        console.log('[yt-channels] Removed data-yt-shorts-page attribute - CSS hiding enabled');
+    }
+}
+
+/**
  * Fetch settings from background script
  * @returns {Promise<void>}
  */
@@ -255,12 +270,14 @@ function hideSponsoredVideos() {
         const adSlot = renderer.querySelector('.ytd-ad-slot-renderer');
         
         if (adSlot) {
+            console.log(`[yt-channels] hideSponsoredVideos() - About to hide sponsored video element:`, renderer);
             // Multiple hiding techniques
             renderer.style.display = 'none';
             renderer.style.visibility = 'hidden';
             renderer.style.height = '0';
             renderer.style.opacity = '0';
             renderer.style.overflow = 'hidden';
+            console.log(`[yt-channels] hideSponsoredVideos() - Sponsored video element hidden`);
 
             sponsoredVideosHidden++;
         }
@@ -322,11 +339,13 @@ function removeYouTubeShorts() {
         const shortsElements = document.querySelectorAll(selector);
         
         shortsElements.forEach(element => {
+            console.log(`[yt-channels] removeYouTubeShorts() - About to remove shorts element:`, element, `Selector: ${selector}`);
             // Multiple methods to ensure complete removal
             element.style.display = 'none';
             element.style.visibility = 'hidden';
             element.style.opacity = '0';
             element.remove();
+            console.log(`[yt-channels] removeYouTubeShorts() - Shorts element removed`);
             
             removedShortsCount++;
         });
@@ -410,8 +429,10 @@ function hideYouTubePlayables() {
     playableSelectors.forEach(selector => {
         const elements = document.querySelectorAll(selector);
         elements.forEach(element => {
+            console.log(`[yt-channels] hideYouTubePlayables() - About to hide playable element:`, element, `Selector: ${selector}`);
             element.style.display = 'none';
             element.remove(); // Completely remove the element
+            console.log(`[yt-channels] hideYouTubePlayables() - Playable element removed`);
         });
     });
 }
@@ -560,12 +581,13 @@ function extractChannelInfo(videoElem) {
 
 // Utility function to hide videos
 function hideVideo(video, reason) {
+    console.log(`[yt-channels] hideVideo() - About to hide element:`, video, `Reason: ${reason}`);
     // Multiple methods to hide videos
     video.style.display = 'none';
     video.style.visibility = 'hidden';
     video.style.opacity = '0';
     video.style.height = '0';
-    // console.log(`[yt-channels] ${reason}`);
+    console.log(`[yt-channels] hideVideo() - Element hidden successfully`);
 }
 
 function isSubscribedChannel(videoElem) {
@@ -587,6 +609,7 @@ function isSubscribedChannel(videoElem) {
 function addListIcons(videoCard, channelName) {
     // Don't do anything on shorts pages
     if (isYouTubeShortsPage()) {
+        console.log('[yt-channels] Shorts page detected, skipping adding list icons');
         return;
     }
 
@@ -656,8 +679,12 @@ function addListIcons(videoCard, channelName) {
 function filterVideosByWhitelist() {
     // Don't do anything on shorts pages
     if (isYouTubeShortsPage()) {
+        console.log('[yt-channels] filterVideosByWhitelist() - Shorts page detected, skipping filtering');
         return getVideoElements();
     }
+    
+    console.log('[yt-channels] filterVideosByWhitelist() - Starting video filtering');
+
 
     // Ensure status indicator is created
     const existingIndicator = document.getElementById('yt-channels-status-indicator');
@@ -715,10 +742,12 @@ function filterVideosByWhitelist() {
 
                 // Then check blacklist
                 if (BLACKLIST.some(name => name.toLowerCase() === channelNameLower)) {
+                    console.log(`[yt-channels] filterVideosByWhitelist() - Hiding blacklisted video from channel: ${channelName}`, video);
                     // Hide blacklisted videos
                     video.style.display = 'none';
                     video.style.visibility = 'hidden';
                     video.setAttribute('data-yt-channels-hidden', 'true');
+                    console.log(`[yt-channels] filterVideosByWhitelist() - Blacklisted video hidden successfully`);
                     filterStats.removedVideos++;
                     return;
                 }
@@ -734,11 +763,13 @@ function filterVideosByWhitelist() {
                     addListIcons(video, channelName);
                     filterStats.whitelistedVideos++; // Count as shown for stats
                 } else {
+                    console.log(`[yt-channels] filterVideosByWhitelist() - Hiding non-whitelisted video from channel: ${channelName} (random percentage: ${randomPercentage}%)`, video);
                     // Hide video
                     video.style.display = 'none';
                     video.style.visibility = 'hidden';
                     video.setAttribute('data-yt-channels-hidden', 'true');
                     video.removeAttribute('data-yt-channels-random');
+                    console.log(`[yt-channels] filterVideosByWhitelist() - Non-whitelisted video hidden successfully`);
                     filterStats.removedVideos++;
                 }
             } catch (error) {
@@ -878,6 +909,12 @@ function checkIfSponsoredVideo(videoElem) {
 
 // Wait for page to fully load before first filtering
 function initializeExtension() {
+    // Don't do anything on shorts pages
+    if (isYouTubeShortsPage()) {
+        console.log('[yt-channels] initializeExtension() - Shorts page detected, skipping filtering');
+        return;
+    }
+    
     console.log('[yt-channels] Initializing extension');
     
     // Don't initialize on search results page
@@ -1148,6 +1185,7 @@ const observer = new MutationObserver(() => {
     if (currentPath !== lastPath) {
         lastPath = currentPath;
         updateExtensionStatusIndicator();
+        updateShortsPageAttribute(); // Update Shorts page attribute on navigation
     }
 });
 
@@ -1157,11 +1195,15 @@ observer.observe(document.body, {
     subtree: true
 });
 
-// Create indicator when script loads and after DOM is ready
+// Create indicator and set Shorts attribute when script loads and after DOM is ready
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', createExtensionStatusIndicator);
+    document.addEventListener('DOMContentLoaded', () => {
+        createExtensionStatusIndicator();
+        updateShortsPageAttribute();
+    });
 } else {
     createExtensionStatusIndicator();
+    updateShortsPageAttribute();
 }
 
 // Listen for whitelist changes
@@ -1207,18 +1249,25 @@ document.head.appendChild(style);
  * @returns {boolean}
  */
 function shouldHideVideo(videoCard) {
+    console.log('[yt-channels] shouldHideVideo() - Evaluating video card:', videoCard);
     // Don't do anything on shorts pages
     if (isYouTubeShortsPage()) {
+        console.log('[yt-channels] shouldHideVideo() - Shorts page detected, returning false');
         return false;
     }
 
     const channelElement = videoCard.querySelector('#channel-name, #text > a');
-    if (!channelElement) return false;
+    if (!channelElement) {
+        console.log('[yt-channels] shouldHideVideo() - No channel element found, returning false');
+        return false;
+    }
 
     const channelName = channelElement.textContent.trim();
+    console.log(`[yt-channels] shouldHideVideo() - Found channel: ${channelName}`);
 
     // Always hide blacklisted channels
     if (BLACKLIST.includes(channelName)) {
+        console.log(`[yt-channels] shouldHideVideo() - Channel ${channelName} is blacklisted, returning true`);
         return true;
     }
 
@@ -1237,10 +1286,15 @@ function shouldHideVideo(videoCard) {
 
         // Apply random showing based on percentage
         if (NON_WHITELIST_PERCENTAGE > 0) {
-            return Math.random() * 100 > NON_WHITELIST_PERCENTAGE;
+            const randomValue = Math.random() * 100;
+            const shouldHide = randomValue > NON_WHITELIST_PERCENTAGE;
+            console.log(`[yt-channels] shouldHideVideo() - Random logic: ${randomValue} > ${NON_WHITELIST_PERCENTAGE} = ${shouldHide}`);
+            return shouldHide;
         }
+        console.log(`[yt-channels] shouldHideVideo() - Non-whitelisted channel ${channelName}, returning true (hide)`);
         return true;
     }
 
+    console.log(`[yt-channels] shouldHideVideo() - Channel ${channelName} is whitelisted, returning false (show)`);
     return false;
 }

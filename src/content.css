@@ -1,9 +1,10 @@
-/* Hide sponsored and unwanted content */
-[is-shorts],
-ytd-rich-shelf-renderer[is-shorts],
-ytd-reel-shelf-renderer,
-#shorts-container,
-.ytd-sponsored-renderer {
+/* Hide sponsored and unwanted content - but NOT on Shorts pages */
+/* Only apply these rules when NOT on a Shorts page */
+body:not([data-yt-shorts-page]) [is-shorts],
+body:not([data-yt-shorts-page]) ytd-rich-shelf-renderer[is-shorts],
+body:not([data-yt-shorts-page]) ytd-reel-shelf-renderer,
+body:not([data-yt-shorts-page]) #shorts-container,
+body:not([data-yt-shorts-page]) .ytd-sponsored-renderer {
     display: none !important;
     visibility: hidden;
     height: 0;
